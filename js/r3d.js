@@ -44,8 +44,8 @@
   };
 
   R.makeLights = function (scene) {
-    scene.add(new T.AmbientLight(0xffffff, 0.64));
-    var sun = new T.DirectionalLight(0xffffff, 0.52);
+    scene.add(new T.HemisphereLight(0xfff6e8, 0xe6c394, 0.66));
+    var sun = new T.DirectionalLight(0xfffaf0, 0.5);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     var sc = sun.shadow.camera;
@@ -95,6 +95,47 @@
     tex.anisotropy = 4;
     return { canvas: c, ctx: c.getContext('2d'), tex: tex };
   };
+  // kachelbare Bodentextur: weiche Flecken und Sprenkel in den angegebenen Farben
+  R.groundTex = function (base, light, dark, seed) {
+    var N = 512, ct = R.canvasTex(N, N), c = ct.ctx, rnd = G.rng(seed), i, k;
+    c.fillStyle = base; c.fillRect(0, 0, N, N);
+    function wrap(x, y, r, fn) {
+      for (var ox = -N; ox <= N; ox += N) for (var oy = -N; oy <= N; oy += N) {
+        if (x + ox + r < 0 || x + ox - r > N || y + oy + r < 0 || y + oy - r > N) continue;
+        fn(x + ox, y + oy);
+      }
+    }
+    for (i = 0; i < 46; i++) {
+      var r = 40 + rnd() * 90, col = i % 2 ? light : dark, x = rnd() * N, y = rnd() * N;
+      wrap(x, y, r, function (px, py) {
+        var gr = c.createRadialGradient(px, py, 0, px, py, r);
+        gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        c.globalAlpha = 0.2; c.fillStyle = gr; c.fillRect(px - r, py - r, r * 2, r * 2);
+      });
+    }
+    c.globalAlpha = 0.4;
+    for (i = 0; i < 200; i++) {
+      k = 0.8 + rnd() * 1.6;
+      c.fillStyle = i % 3 ? dark : light;
+      wrap(rnd() * N, rnd() * N, k, function (px, py) { c.beginPath(); c.arc(px, py, k, 0, Math.PI * 2); c.fill(); });
+    }
+    c.globalAlpha = 1;
+    ct.tex.wrapS = ct.tex.wrapT = T.RepeatWrapping;
+    ct.tex.needsUpdate = true;
+    return ct.tex;
+  };
+  // Quader mit gekachelter Textur auf der Oberseite (unit = Welt-Einheiten je Kachel)
+  R.texBox = function (parent, w, h, d, tex, unit, x, y, z) {
+    var t = tex.clone();
+    t.needsUpdate = true;
+    t.repeat.set(w / unit, d / unit);
+    t.offset.set((x - w / 2) / unit % 1, -(z - d / 2) / unit % 1);
+    var m = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshLambertMaterial({ map: t }));
+    m.position.set(x, y, z);
+    m.receiveShadow = true;
+    if (parent) parent.add(m);
+    return m;
+  };
   // flach auf dem Boden liegendes Bild, so gedreht, dass "oben" im Bild auch auf dem Bildschirm oben ist
   R.decal = function (parent, size, ct, x, y, z) {
     var g = new T.Group();
@@ -116,72 +157,14 @@
     return m;
   };
 
-  // ---------- Geometrien der Waren ----------
-  function faceColors(geo, base, alt, share, seed) {
-    if (geo.index) geo = geo.toNonIndexed();
-    geo.computeVertexNormals();
-    var n = geo.attributes.position.count, arr = new Float32Array(n * 3), rnd = G.rng(seed);
-    var cb = new T.Color(base), ca = new T.Color(alt), cl = new T.Color(base).multiplyScalar(1.18);
-    for (var f = 0; f < n; f += 3) {
-      var r = rnd(), c = r < share ? ca : (r < share + 0.3 ? cl : cb);
-      for (var k = 0; k < 3; k++) { arr[(f + k) * 3] = c.r; arr[(f + k) * 3 + 1] = c.g; arr[(f + k) * 3 + 2] = c.b; }
-    }
-    geo.setAttribute('color', new T.BufferAttribute(arr, 3));
-    return geo;
-  }
-  R.faceColors = faceColors;
-  R.rockGeo = function (detail, seed, rough) {
-    var geo = new T.IcosahedronGeometry(1, detail);
-    if (geo.index) geo = geo.toNonIndexed();
-    var pos = geo.attributes.position, rnd = G.rng(seed), map = {};
-    for (var i = 0; i < pos.count; i++) {
-      var key = pos.getX(i).toFixed(3) + '|' + pos.getY(i).toFixed(3) + '|' + pos.getZ(i).toFixed(3);
-      if (map[key] === undefined) map[key] = 1 - rough / 2 + rnd() * rough;
-      var s = map[key];
-      pos.setXYZ(i, pos.getX(i) * s, pos.getY(i) * s, pos.getZ(i) * s);
-    }
-    return geo;
-  };
-
-  function gearGeo() {
-    var sh = new T.Shape(), n = 8, i;
-    for (i = 0; i < n * 4; i++) {
-      var a = (i - 0.5) / (n * 4) * Math.PI * 2, r = (i % 4 < 2) ? 7 : 5;
-      if (i === 0) sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); else sh.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-    }
-    sh.closePath();
-    var hole = new T.Path();
-    hole.absarc(0, 0, 2, 0, Math.PI * 2, true);
-    sh.holes.push(hole);
-    var g = new T.ExtrudeGeometry(sh, { depth: 3.6, bevelEnabled: false, curveSegments: 8 });
-    g.rotateX(Math.PI / 2);
-    g.translate(0, 1.8, 0);
-    return g;
-  }
-
+  // ---------- Waren (Modelle aus Blender) ----------
   R.buildItemGeoms = function () {
-    var ore = faceColors(R.rockGeo(0, 77, 0.35), '#7d899b', '#f2913d', 0.2, 5);
-    var ingot = new T.BoxGeometry(13, 5, 7.5);
-    var p = ingot.attributes.position;
-    for (var i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setXYZ(i, p.getX(i) * 0.8, p.getY(i), p.getZ(i) * 0.72);
-    ingot.computeVertexNormals();
-    R.itemGeo = [
-      ore,
-      ingot,
-      gearGeo(),
-      new T.BoxGeometry(12, 7, 9),
-      new T.CylinderGeometry(5, 5, 2, 14)
-    ];
-    R.itemMat = [
-      new T.MeshLambertMaterial({ vertexColors: true }),
-      new T.MeshLambertMaterial({ color: new T.Color('#d3dce7') }),
-      new T.MeshLambertMaterial({ color: new T.Color('#cf8532') }),
-      new T.MeshLambertMaterial({ color: new T.Color('#e25555') }),
-      new T.MeshLambertMaterial({ color: new T.Color('#ffcb3d') })
-    ];
+    var Mo = G.Models, m = Mo.mat();
+    R.itemGeo = ['ore', 'ingot', 'gear', 'motor', 'coin'].map(Mo.geo);
+    R.itemMat = [m, m, m, m, m];
     // Größe (Basis-Skalierung) und halbe Höhe je Ware
     R.itemScale = [6.2, 1, 1, 1, 1];
-    R.itemHalf = [4.6, 2.5, 1.8, 3.5, 1];
+    R.itemHalf = [4.6, 2.5, 2, 3.6, 1];
   };
 
   // feste Instanzgruppe (z. B. Erzhaufen): alle Plätze vorab gesetzt, sichtbar ist nur "count"
@@ -230,35 +213,42 @@
   R.Batch.prototype.end = function () { for (var t = 0; t < 5; t++) this.meshes[t].instanceMatrix.needsUpdate = true; };
 
   // ---------- Figur ----------
-  R.makePerson = function (parent, body, hat, strap, skin) {
-    var g = new T.Group(), o = { g: g };
-    o.legL = R.box(g, 5.4, 10, 6.4, '#39405a', -4, 5, 0);
-    o.legR = R.box(g, 5.4, 10, 6.4, '#39405a', 4, 5, 0);
-    o.body = R.cyl(g, 8.6, 9.8, 19, 12, body, 0, 19, 0);
-    R.box(g, 3, 13, 20.4, strap, -5.4, 21, 0, { noCast: true });
-    R.box(g, 3, 13, 20.4, strap, 5.4, 21, 0, { noCast: true });
-    o.armL = R.sphere(g, 3.6, skin, -11.6, 19, 1);
-    o.armR = R.sphere(g, 3.6, skin, 11.6, 19, 1);
-    o.head = R.sphere(g, 8.2, skin, 0, 35, 0);
-    R.sphere(g, 1.3, '#2b2b3a', -3.1, 35.5, 7.5, { noCast: true });
-    R.sphere(g, 1.3, '#2b2b3a', 3.1, 35.5, 7.5, { noCast: true });
-    o.hatMat = new T.MeshLambertMaterial({ color: new T.Color(hat) });
-    var dome = new T.Mesh(new T.SphereGeometry(9.1, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), o.hatMat);
-    dome.position.set(0, 37, 0); dome.castShadow = true; g.add(dome);
-    var brim = new T.Mesh(new T.CylinderGeometry(11.4, 11.4, 1.8, 16), o.hatMat);
-    brim.position.set(0, 37.4, 1.5); brim.castShadow = true; g.add(brim);
-    o.top = [o.body, o.armL, o.armR, o.head, dome, brim];
-    g.scale.set(1.12, 1.12, 1.12);
+  // kind: 'worker' oder 'helper'. Rumpf, Kopf, Arme und Beine sind einzelne Teile mit Gelenkpunkten.
+  R.makePerson = function (parent, kind, hat) {
+    var Mo = G.Models, g = new T.Group(), o = { g: g }, pv = Mo.meta(kind + '_torso').pivots;
+    o.up = new T.Group();
+    g.add(o.up);
+    Mo.mesh(o.up, kind + '_torso');
+    o.head = new T.Group();
+    o.head.position.fromArray(pv.head);
+    o.up.add(o.head);
+    Mo.mesh(o.head, kind + '_head');
+    o.hatMat = Mo.tintMat(hat);
+    Mo.mesh(o.head, 'hat', 0, 0, 0, { material: o.hatMat });
+    o.armL = Mo.mesh(o.up, kind + '_arm', pv.armL[0], pv.armL[1], pv.armL[2]);
+    o.armR = Mo.mesh(o.up, kind + '_arm', pv.armR[0], pv.armR[1], pv.armR[2]);
+    o.legL = Mo.mesh(g, kind + '_leg', pv.legL[0], pv.legL[1], pv.legL[2]);
+    o.legR = Mo.mesh(g, kind + '_leg', pv.legR[0], pv.legR[1], pv.legR[2]);
+    g.scale.set(1.25, 1.25, 1.25);
     if (parent) parent.add(g);
     return o;
   };
-  R.posePerson = function (o, x, z, dirX, dirZ, walk, moving) {
-    var sw = moving ? Math.sin(walk) : 0, bob = moving ? Math.abs(Math.sin(walk)) * 1.8 : 0;
-    o.g.position.set(x, bob, z);
+  R.posePerson = function (o, x, z, dirX, dirZ, walk, moving, carrying, t) {
+    var sw = moving ? Math.sin(walk) : 0;
+    o.g.position.set(x, 0, z);
     o.g.rotation.y = Math.atan2(dirX, dirZ);
-    o.legL.position.z = sw * 4.5; o.legR.position.z = -sw * 4.5;
-    o.legL.position.y = 5 + Math.max(0, sw) * 1.5; o.legR.position.y = 5 + Math.max(0, -sw) * 1.5;
-    o.armL.position.z = 1 - sw * 4; o.armR.position.z = 1 + sw * 4;
+    o.up.position.y = moving ? Math.abs(Math.cos(walk)) * 1.5 : Math.sin((t || 0) * 2.2) * 0.35;
+    o.up.rotation.x = moving ? (carrying ? 0.16 : 0.09) : 0;
+    o.legL.rotation.x = sw * 0.8; o.legR.rotation.x = -sw * 0.8;
+    if (carrying) {
+      // beide Hände an den Gurten
+      o.armL.rotation.x = -0.55 + sw * 0.12; o.armR.rotation.x = -0.55 - sw * 0.12;
+      o.armL.rotation.z = -0.25; o.armR.rotation.z = 0.25;
+    } else {
+      o.armL.rotation.x = -sw * 0.75; o.armR.rotation.x = sw * 0.75;
+      o.armL.rotation.z = -0.1; o.armR.rotation.z = 0.1;
+    }
+    o.head.rotation.x = moving ? -0.06 : 0;
   };
   // Stapel auf dem Rücken einer Figur in die Batch schreiben; counts = Stück je Ware
   var COLS = [[0, -12.5], [-10, -14.5], [10, -14.5], [0, -23]];
@@ -269,7 +259,7 @@
         if (i >= 104) return;
         var col = COLS[Math.floor(i / 26)], row = i % 26;
         var lx = col[0] + ((row * 7) % 3 - 1) * 0.5, lz = col[1];
-        batch.add(t, x + (lx * c + lz * s) * 1.12, 17 + row * 4.4, z + (-lx * s + lz * c) * 1.12, rot + ((row * 5) % 4) * 0.12, t === 0 ? 0.92 : 1, t === 0 ? 0.55 : (t === 3 ? 0.62 : (t === 1 ? 0.86 : 1.15)));
+        batch.add(t, x + (lx * c + lz * s) * 1.25, 18.8 + row * 4.4, z + (-lx * s + lz * c) * 1.25, rot + ((row * 5) % 4) * 0.12, t === 0 ? 0.92 : 1, t === 0 ? 0.55 : (t === 3 ? 0.62 : (t === 1 ? 0.86 : 1.15)));
       }
     }
   };

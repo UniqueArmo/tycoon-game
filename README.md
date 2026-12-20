@@ -40,10 +40,25 @@ liegt unter `vendor/`). `index.html` lässt sich auch direkt per Doppelklick öf
 | `js/config.js` | Balancing, Preise, Karte, Spielstand |
 | `js/mill.js`, `js/world.js` | Spiellogik (Hammerwerk, Hof) |
 | `js/r3d.js`, `js/mill3d.js`, `js/world3d.js` | 3D-Darstellung |
+| `assets/models.js`, `js/models.js` | 3D-Modelle aus Blender und ihr Lader |
 | `js/overlay.js`, `js/draw.js` | Beschriftungen und Symbole |
 | `js/input.js`, `js/ui.js`, `js/audio.js`, `js/main.js` | Steuerung, Oberfläche, Ton, Spielschleife |
 
 Am PC: Pfeiltasten oder WASD.
+
+### 3D-Modelle (Blender)
+
+Figuren, LKW, Maschinen, Hämmer, Waren, Felsen, Kakteen und Brücken werden per Skript in Blender gebaut
+(`tools/blender/models.py`). Das Skript rechnet Kanten-Schattierung in die Farben ein und schreibt alles nach
+`assets/models.js`; die fertige Szene liegt als `tools/blender/erzhammer-modelle.blend` daneben.
+
+```
+blender --background --factory-startup --python tools/blender/build.py          # Modelle neu bauen
+blender tools/blender/erzhammer-modelle.blend --python tools/blender/open_view.py   # in Blender ansehen
+```
+
+`tools/viewer.html` zeigt einzelne Modelle im Browser so, wie das Spiel sie beleuchtet (`?m=kiln,press`).
+Nach Änderungen an Modellen in `sw.js` die Cache-Nummer erhöhen.
 
 ### Test-Parameter (speichern nicht)
 

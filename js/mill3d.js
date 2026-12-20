@@ -1,7 +1,7 @@
 'use strict';
 /* Erzhammer – 3D-Darstellung des Hammerwerks: Förderband, Erzbrocken, schwingende Hämmer */
 (function () {
-  var G = window.G, C = G.CFG, MC = C.MILL, T = window.THREE, R = G.R3, D = G.D;
+  var G = window.G, C = G.CFG, MC = C.MILL, T = window.THREE, R = G.R3, Mo = G.Models;
   var M3 = G.Mill3D = {};
   var scene, cam, sun, batch, o = {};
   var VIEW = 380, GY = -34, HEAD_H = 18;
@@ -16,70 +16,43 @@
     var nc = { noCast: true };
 
     // Boden, Arbeitsfläche, Tafelberg im Hintergrund
-    R.box(scene, 5000, 40, 5000, '#efd5a2', 170, GY - 20, 0, nc);
-    R.box(scene, 5000, 1, 250, '#e2c18a', 170, GY + 0.3, -30, nc);
-    R.box(scene, 5000, 70, 900, '#d2a366', 170, GY + 35, -260 - 450, nc);
+    R.texBox(scene, 5000, 40, 5000, R.groundTex('#efd5a2', '#f9e8c2', '#e6cb98', 11), 420, 170, GY - 20, 0);
+    R.texBox(scene, 5000, 1, 250, R.groundTex('#e2c18a', '#ecd2a4', '#d6b480', 12), 420, 170, GY + 0.3, -30);
+    R.texBox(scene, 5000, 70, 900, R.groundTex('#d2a366', '#e0b57a', '#c08f56', 13), 420, 170, GY + 35, -260 - 450);
     R.box(scene, 5000, 70, 2, '#ad7743', 170, GY + 35, -259, nc);
-    var dm = new T.Object3D(), green = R.mat('#3f9463');
-    [[-60, -300], [120, -330], [330, -290], [520, -340], [700, -300]].forEach(function (p, k) {
-      if (k % 2) {
-        var rk = new T.Mesh(R.rockGeo(0, 30 + k, 0.4), R.mat('#c59665'));
-        rk.scale.set(16, 12, 16); rk.position.set(p[0], GY + 76, p[1]); rk.castShadow = true; scene.add(rk);
-      } else {
-        R.cyl(scene, 5, 6, 38, 8, '#3f9463', p[0], GY + 89, p[1], { material: green });
-        R.box(scene, 5, 15, 5, '#3f9463', p[0] - 12, GY + 94, p[1], { material: green });
-        R.box(scene, 10, 5, 5, '#3f9463', p[0] - 8, GY + 88, p[1], { material: green });
-        R.box(scene, 5, 15, 5, '#3f9463', p[0] + 12, GY + 99, p[1], { material: green });
-        R.box(scene, 10, 5, 5, '#3f9463', p[0] + 8, GY + 93, p[1], { material: green });
-      }
-    });
-    void dm;
+    Mo.instances(scene, 'cliff_a', [{ x: -200, y: GY + 70, z: -258 }, { x: 120, y: GY + 70, z: -258 }, { x: 440, y: GY + 70, z: -258 }, { x: 760, y: GY + 70, z: -258 }]);
+    Mo.instances(scene, 'cliff_b', [{ x: -40, y: GY + 70, z: -258 }, { x: 280, y: GY + 70, z: -258 }, { x: 600, y: GY + 70, z: -258 }]);
+    Mo.instances(scene, 'cactus_a', [{ x: -60, y: GY + 70, z: -300 }, { x: 330, y: GY + 70, z: -292, s: 1.2, ry: 1 }, { x: 700, y: GY + 70, z: -300, ry: 2 }]);
+    Mo.instances(scene, 'cactus_b', [{ x: 196, y: GY + 70, z: -286, s: 1.2 }, { x: 60, y: GY, z: -214, s: 1.1, ry: 2 }]);
+    Mo.instances(scene, 'rock_a', [{ x: 120, y: GY + 70, z: -330, s: 1.3 }, { x: 250, y: GY, z: -222, s: 1.2, ry: 1 }]);
+    Mo.instances(scene, 'rock_c', [{ x: 520, y: GY + 70, z: -320, s: 1.3, ry: 2 }, { x: 150, y: GY, z: -206, s: 0.9, ry: 4 }]);
+    Mo.instances(scene, 'grass', [{ x: 20, y: GY, z: -190 }, { x: 110, y: GY, z: -226, ry: 1 }, { x: 300, y: GY, z: -200, ry: 2 }, { x: 360, y: GY, z: -236, ry: 3 }, { x: 210, y: GY, z: 150, ry: 3 }, { x: 60, y: GY, z: 120, ry: 5 }]);
 
-    // Förderband
-    R.box(scene, 1100, 14, 86, '#3a4250', 170, -7.2, 0);
+    // Förderband: Gestell aus Blender, die laufende Oberfläche als Textur
+    Mo.mesh(scene, 'mill_frame');
     var ct = R.canvasTex(32, 32);
     ct.ctx.fillStyle = '#2b313c'; ct.ctx.fillRect(0, 0, 32, 32);
     ct.ctx.fillStyle = 'rgba(255,255,255,.13)'; ct.ctx.fillRect(0, 0, 5, 32);
     ct.tex.needsUpdate = true;
-    ct.tex.wrapS = T.RepeatWrapping; ct.tex.repeat.set(1100 / 28, 1);
+    ct.tex.wrapS = T.RepeatWrapping; ct.tex.repeat.set(440 / 28, 1);
     o.beltTex = ct.tex;
-    var top = new T.Mesh(new T.PlaneGeometry(1100, 76), new T.MeshLambertMaterial({ map: ct.tex }));
-    top.rotation.x = -Math.PI / 2; top.position.set(170, 0, 0); top.receiveShadow = true;
+    var top = new T.Mesh(new T.PlaneGeometry(440, 76), new T.MeshLambertMaterial({ map: ct.tex }));
+    top.rotation.x = -Math.PI / 2; top.position.set(182, 0, 0); top.receiveShadow = true;
     scene.add(top);
-    R.box(scene, 1100, 7, 6, '#8492a3', 170, 1.5, 41);
-    R.box(scene, 1100, 7, 6, '#8492a3', 170, 1.5, -41);
-    for (x = -260; x <= 620; x += 110) {
-      R.box(scene, 10, 20, 10, '#4a5563', x, GY + 10, 34);
-      R.box(scene, 10, 20, 10, '#4a5563', x, GY + 10, -34);
-    }
 
-    // Zuführung (links) und Schütte zum Lager (rechts)
-    R.box(scene, 190, 74, 116, '#5d7890', -119, GY + 37, 0);
-    R.box(scene, 190, 6, 120, '#44596d', -119, GY + 3, 0);
-    R.box(scene, 2, 46, 74, '#1f2630', -23.4, 22, 0, nc);
-    R.box(scene, 200, 66, 116, '#5d7890', MC.BELT_END + 96, GY + 33, 0);
-    R.box(scene, 200, 6, 120, '#44596d', MC.BELT_END + 96, GY + 3, 0);
-    R.box(scene, 2, 40, 74, '#1f2630', MC.BELT_END - 4.6, 18, 0, nc);
-    R.box(scene, 200.6, 8, 1, '#ffcb3d', MC.BELT_END + 96, GY + 62, 58.4, nc);
-
-    // Gerüst mit Gelenken
+    // Zuführung (links), Schütte zum Lager (rechts), Gerüst
+    Mo.mesh(scene, 'mill_feeder');
+    Mo.mesh(scene, 'mill_outlet');
+    Mo.mesh(scene, 'mill_gantry');
     var pz = -Mill.PIV_BACK, py = Mill.PIV_H;
-    [16, 388].forEach(function (px) {
-      R.box(scene, 12, py - GY + 8, 12, '#4a5563', px, (py + GY + 8) / 2, pz);
-      R.box(scene, 22, 5, 22, '#3a4250', px, GY + 2.5, pz);
-    });
-    R.cyl(scene, 6.5, 6.5, 392, 12, '#7f8c9c', 202, py, pz).rotation.z = Math.PI / 2;
 
-    o.headMat = new T.MeshLambertMaterial({ color: new T.Color(HEADS[0]) });
-    o.bandMat = new T.MeshLambertMaterial({ color: new T.Color('#55606e') });
+    o.headMat = Mo.tintMat(HEADS[0]);
     o.hammers = []; o.ghosts = []; o.rings = [];
     for (i = 0; i < 6; i++) {
       var hx = Mill.hammerX(i), g = new T.Group();
       g.position.set(hx, py, pz);
-      R.cyl(g, 11.5, 11.5, 17, 16, '#e76f51', 0, 0, 0).rotation.z = Math.PI / 2;
-      R.cyl(g, 4.8, 4.8, Mill.ARM, 10, '#d7a05c', 0, 0, Mill.ARM / 2).rotation.x = Math.PI / 2;
-      R.cyl(g, 17, 17, HEAD_H * 2, 18, '#b8c3cf', 0, 0, Mill.ARM, { material: o.headMat });
-      R.cyl(g, 17.7, 17.7, 9, 18, '#55606e', 0, 0, Mill.ARM, { material: o.bandMat });
+      Mo.mesh(g, 'hammer_base');
+      Mo.mesh(g, 'hammer_head', 0, 0, 0, { material: o.headMat });
       scene.add(g);
       o.hammers.push(g);
       var gh = R.cyl(scene, 11.5, 11.5, 17, 16, '#fff', hx, py, pz, {
@@ -95,14 +68,12 @@
     }
 
     // Erzbrocken (Vorrat an Körpern in vier Formen)
-    var rockMat = new T.MeshLambertMaterial({ vertexColors: true });
     o.rockGeo = [];
-    for (i = 0; i < 4; i++) o.rockGeo.push(R.faceColors(R.rockGeo(1, 100 + i * 17, 0.3), '#8793a5', '#f2913d', 0.16, 300 + i));
+    for (i = 0; i < 4; i++) o.rockGeo.push(Mo.geo('boulder' + i));
     o.rocks = [];
     for (i = 0; i < 14; i++) {
-      var mesh = new T.Mesh(o.rockGeo[i % 4], rockMat);
-      mesh.castShadow = true; mesh.receiveShadow = true; mesh.visible = false;
-      scene.add(mesh);
+      var mesh = Mo.mesh(scene, 'boulder' + (i % 4));
+      mesh.visible = false;
       o.rocks.push(mesh);
     }
     batch = new R.Batch(scene, [520, 1, 1, 1, 1]);
@@ -165,5 +136,4 @@
     R.aimSun(sun, 170, 0);
     R.renderer.render(scene, cam);
   };
-  void D;
 })();
