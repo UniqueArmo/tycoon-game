@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b3a5e"/><stop offset="1" stop-color="#18223b"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <ellipse cx="256" cy="408" rx="170" ry="34" fill="#0f1729" opacity=".55"/>
+  <!-- Erzbrocken -->
+  <polygon points="120,392 96,318 150,262 236,250 300,292 312,362 262,404 170,410" fill="#7d899b"/>
+  <polygon points="96,318 150,262 190,318 120,392" fill="#98a4b5"/>
+  <polygon points="150,262 236,250 190,318" fill="#f2913d"/>
+  <polygon points="236,250 300,292 250,340 190,318" fill="#a7b2c2"/>
+  <polygon points="300,292 312,362 262,404 250,340" fill="#5f6b7d"/>
+  <polygon points="190,318 250,340 262,404 170,410 120,392" fill="#6d7889"/>
+  <polygon points="250,340 300,292 312,362" fill="#e07a2c"/>
+  <!-- Hammer -->
+  <g transform="rotate(38 330 210)">
+    <rect x="316" y="150" width="30" height="250" rx="12" fill="#b97a3c"/>
+    <rect x="316" y="150" width="12" height="250" rx="6" fill="#d39853"/>
+    <rect x="246" y="92" width="170" height="92" rx="16" fill="#e8ae2c"/>
+    <rect x="246" y="92" width="170" height="34" rx="16" fill="#ffd257"/>
+    <rect x="246" y="150" width="170" height="34" rx="16" fill="#b97f14"/>
+  </g>
+  <!-- Funken -->
+  <g fill="#ffd257">
+    <polygon points="196,196 206,222 232,230 206,240 196,266 186,240 160,230 186,222"/>
+    <circle cx="126" cy="214" r="10"/><circle cx="262" cy="176" r="8"/><circle cx="150" cy="158" r="7"/>
+  </g>
+</svg>

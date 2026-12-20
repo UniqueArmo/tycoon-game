@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1d2b45">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Erzhammer">
+  <meta name="description" content="Erzhammer – zerschlage Erzbrocken, schmelze Barren, baue Zahnräder und Motoren und beliefere die LKW.">
+  <title>Erzhammer – Minen-Tycoon</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="stage">
+    <div id="frame" data-view="mill">
+      <canvas id="game"></canvas>
+      <canvas id="overlay"></canvas>
+      <div id="nogl" hidden>Dieses Gerät unterstützt leider kein WebGL – das Spiel braucht 3D-Grafik im Browser.</div>
+
+      <div id="hud">
+        <div id="topbar">
+          <div id="money"><i class="coin"></i><span id="moneyVal">0</span></div>
+          <div id="topbtns">
+            <button id="btnShop" class="rbtn" aria-label="Laden">🛒<i class="badge" hidden></i></button>
+            <button id="btnSound" class="rbtn" aria-label="Ton an/aus">🔊</button>
+            <button id="btnMenu" class="rbtn" aria-label="Menü">☰</button>
+          </div>
+        </div>
+        <div id="hint" hidden></div>
+
+        <button id="btnMill" class="pill">⚒ Hammerwerk<i class="badge" hidden></i></button>
+
+        <div id="millPanel">
+          <div id="stock">
+            <span>Lager</span>
+            <div id="stockBar"><div id="stockFill"></div></div>
+            <b id="stockTxt">0 / 400 kg</b>
+          </div>
+          <div id="cards"></div>
+          <button id="btnYard" class="big">Zum Hof ➜</button>
+        </div>
+      </div>
+
+      <div id="shop" class="modal" hidden>
+        <div class="sheet">
+          <div class="sheetHead">
+            <h2>🛒 Laden</h2>
+            <div class="wallet"><i class="coin"></i><span id="shopMoney">0</span></div>
+            <button class="close" data-close="shop" aria-label="Schließen">✕</button>
+          </div>
+          <div id="shopList" class="scroll"></div>
+        </div>
+      </div>
+
+      <div id="menu" class="modal" hidden>
+        <div class="sheet small">
+          <div class="sheetHead">
+            <h2>Erzhammer</h2>
+            <button class="close" data-close="menu" aria-label="Schließen">✕</button>
+          </div>
+          <div class="scroll">
+            <p class="lead">Zerschlage Erz, schmelze Barren, fertige Zahnräder und Motoren – und beliefere die LKW.</p>
+            <div id="stats"></div>
+            <button id="btnReset" class="danger">Spielstand löschen</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/mill.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/draw.js"></script>
+  <script src="js/r3d.js"></script>
+  <script src="js/mill3d.js"></script>
+  <script src="js/world3d.js"></script>
+  <script src="js/overlay.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
