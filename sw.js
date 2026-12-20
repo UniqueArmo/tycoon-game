@@ -1,5 +1,5 @@
 /* Erzhammer – Service Worker: Netz zuerst, Cache als Rückfall (offline spielbar). */
-var CACHE = 'erzhammer-v3';
+var CACHE = 'erzhammer-v4';
 var FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'vendor/three.min.js', 'assets/models.js', 'js/models.js',

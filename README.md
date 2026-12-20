@@ -27,17 +27,22 @@ als App installieren – danach startet es im Vollbild und läuft auch offline.
 - **Abwesenheit:** Mit Förderbändern und Helfern arbeitet die Mine mit 10 % Leistung weiter, auch wenn das Spiel zu ist
   (bis 2 Stunden, mit der „Nachtschicht“ aus dem Laden bis 8 Stunden).
 - **Nächste Mine:** Ist im Hof alles gebaut und ausgebaut, geht es über das Menü in die nächste Mine.
-  Auf die Erzmine folgt die Kristallmine (Kristalle → Edelsteine → Ringe → Kronen) mit eigener Landschaft.
+  Jede Mine hat vier Verarbeitungsstufen, eigene Waren und eine eigene Landschaft:
+  - **Erzmine:** Erz → Barren → Zahnräder → Motoren → Traktoren
+  - **Kristallmine:** Kristalle → Edelsteine → Ringe → Kronen → Schatztruhen
+  - **Dschungelmine:** Kupfererz → Drahtrollen → Platinen → Radios → Roboter
+
   Jede weitere Mine beginnt von vorn, kostet das Sechsfache und bringt das Vierfache; danach wiederholen sich
   die Minen in tieferen Lagen (II, III, …).
 
 ## Was es zu kaufen gibt
 
 - 6 Ausbauten im Hammerwerk (21 Stufen)
-- Ausbau-Felder im Hof: Brücke, 2 Geländeerweiterungen, 3 Maschinen
-  (Schmelzofen → Zahnradpresse → Motorenwerk) mit je Tempo- und Förderband-Stufen, bis zu 4 Helfer
+- Ausbau-Felder im Hof (47 Stufen): Brücke, 3 Geländeerweiterungen, 4 Maschinen
+  (in der Erzmine: Schmelzofen → Zahnradpresse → Motorenwerk → Traktorenwerk) mit je Tempo- und
+  Förderband-Stufen, bis zu 4 Helfer
 - Laden: Laufschuhe, Tragegestell, Flinke Hände, Verhandlungsgeschick, Trinkgeld, geduldige Fahrer,
-  Geldbote, Werbung (endlos), Helfer-Kiepen, Helfer-Tempo, 8 Helmfarben
+  Geldbote, Nachtschicht, Werbung (endlos), Helfer-Kiepen, Helfer-Tempo, 8 Helmfarben
 
 Der Spielstand wird automatisch im Browser gespeichert (Menü → „Spielstand löschen“ setzt zurück).
 
@@ -73,5 +78,5 @@ Nach Änderungen an Modellen in `sw.js` die Cache-Nummer erhöhen.
 
 ### Test-Parameter (speichern nicht)
 
-`?fresh=1` neuer Spielstand · `?stars=1` Kristallmine · `?away=7200` Rückkehr nach 2 Stunden · `?demo=yard|mid|late` Beispielstände · `?ff=600` 600 Sekunden mit Test-Bot
+`?fresh=1` neuer Spielstand · `?stars=1` Kristallmine, `?stars=2` Dschungelmine · `?away=7200` Rückkehr nach 2 Stunden · `?demo=yard|mid|late|end` Beispielstände · `?ff=600` 600 Sekunden mit Test-Bot
 vorspulen · `?bot=1` Bot spielt · `?money=5000` · `?view=mill|world` · `?open=shop|menu` · `?dbg=1` Zustandsausgabe

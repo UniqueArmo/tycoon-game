@@ -8,7 +8,7 @@
     VIEW_W: 420,
     START_MONEY: 400,
     SAVE_KEY: 'erzhammer.save.v1',
-    ITEMS: ['Erz', 'Barren', 'Zahnräder', 'Motoren'],
+    ITEMS: ['Erz', 'Barren', 'Zahnräder', 'Motoren', 'Traktoren'],
     MILL: {
       START_HAMMERS: 2,
       BELT_START: -50, BELT_END: 392,
@@ -42,10 +42,16 @@
         speedCosts: [1600, 3600, 8000, 18000, 40000], buildCost: 4000,
         beltCosts: [4500, 5000, 12000, 28000],
         price: 70, orders: [10, 15, 20, 30, 40], orderCap: 150, patience: 10
+      },
+      {
+        name: 'Traktorenwerk', need: 2, rates: [0.2, 0.33, 0.5, 0.8, 1.25, 2],
+        speedCosts: [4000, 8000, 16000, 30000, 55000], buildCost: 12000,
+        beltCosts: [9000, 11000, 22000, 40000],
+        price: 220, orders: [5, 8, 10, 15, 20], orderCap: 75, patience: 20
       }
     ],
     BELT_RATES: [0, 3, 6, 10, 16],
-    AREA_COSTS: [300, 2500],
+    AREA_COSTS: [300, 2500, 10000],
     HELPER_COSTS: [400, 1000, 2500, 6000],
     HELPER_CAPS: [20, 30, 45, 60],
     HELPER_SPEED: 120,
@@ -62,6 +68,8 @@
   // Jede weitere Mine: Kosten ×6, Warenpreise ×4 – sie dauert also länger als die vorige
   C.MINE_COST = 6;
   C.MINE_PRICE = 4;
+  // Zahl der Verarbeitungsstufen (Maschinen); Waren gibt es eine mehr (Rohstoff + je ein Erzeugnis)
+  C.NS = C.STAGES.length;
 
   // ---------- Minen ----------
   // Reihenfolge der Minen; nach der letzten geht es mit der ersten in tieferer Lage weiter (II, III, ...).
@@ -70,14 +78,21 @@
     road: '#8c8580', roadL: '#efe6d2', mesa: '#d2a366', mesaF: '#ad7743', sky: '#e9cc98'
   };
   var SLATE = [{ h: 205, s: 0.42, l: 0.97 }], VEIN = [{ from: [8, 48], minS: 0.5, h: 268 }];
+  var EARTH = [{ h: -10, s: 0.95, l: 0.78 }], STONE = [{ h: 60, s: 0.3, l: 0.92 }], MALACHITE = [{ from: [8, 48], minS: 0.5, h: 135 }];
   G.MINES = [
     {
-      id: 'erz', name: 'Erzmine', items: ['Erz', 'Barren', 'Zahnräder', 'Motoren'], itemsDat: ['Erz', 'Barren', 'Zahnrädern', 'Motoren'], rawThe: 'das Erz',
-      machines: ['Schmelzofen', 'Zahnradpresse', 'Motorenwerk'], models: ['ore', 'ingot', 'gear', 'motor']
+      id: 'erz', name: 'Erzmine', rawThe: 'das Erz',
+      items: ['Erz', 'Barren', 'Zahnräder', 'Motoren', 'Traktoren'],
+      itemsDat: ['Erz', 'Barren', 'Zahnrädern', 'Motoren', 'Traktoren'],
+      machines: ['Schmelzofen', 'Zahnradpresse', 'Motorenwerk', 'Traktorenwerk'],
+      models: ['ore', 'ingot', 'gear', 'motor', 'tractor']
     },
     {
-      id: 'kristall', name: 'Kristallmine', items: ['Kristalle', 'Edelsteine', 'Ringe', 'Kronen'], itemsDat: ['Kristallen', 'Edelsteinen', 'Ringen', 'Kronen'], rawThe: 'die Kristalle',
-      machines: ['Schleiferei', 'Goldschmiede', 'Kronenwerkstatt'], models: ['crystal', 'gem', 'ring', 'crown'], icons: 1,
+      id: 'kristall', name: 'Kristallmine', rawThe: 'die Kristalle',
+      items: ['Kristalle', 'Edelsteine', 'Ringe', 'Kronen', 'Schatztruhen'],
+      itemsDat: ['Kristallen', 'Edelsteinen', 'Ringen', 'Kronen', 'Schatztruhen'],
+      machines: ['Schleiferei', 'Goldschmiede', 'Kronenwerkstatt', 'Schatzkammer'],
+      models: ['crystal', 'gem', 'ring', 'crown', 'chest'],
       pal: {
         plat: '#d9dcef', rough: '#c3c7df', cliff: '#7f87a8', water: '#3fd3c6', yard: '#bcc1dc', yardB: '#8d93b5',
         mesa: '#b1b6d3', mesaF: '#8a90b0', sky: '#cdd1e8'
@@ -85,6 +100,7 @@
       // Umfärben der Blender-Modelle: Farbton verschieben (h in Grad), Sättigung/Helligkeit anpassen
       recolor: {
         kiln: [{ from: [0, 45], h: 252, s: 0.85 }], press: [{ from: [185, 235], h: -38 }], engine: [{ from: [95, 175], h: -92 }],
+        assembly: [{ from: [20, 60], minS: 0.3, h: -72, s: 0.8 }],
         cliff_a: SLATE, cliff_b: SLATE, rock_a: SLATE, rock_b: SLATE, rock_c: SLATE, pebbles: SLATE, grass: [{ h: 125, s: 0.55 }],
         boulder0: VEIN, boulder1: VEIN, boulder2: VEIN, boulder3: VEIN, mill_feeder: VEIN
       },
@@ -92,7 +108,32 @@
       mach: [
         { top: '#8b78d0', dark: '#4b3a8a', lamp: '#e0b0ff' },
         { top: '#7fb9bf', dark: '#2f6f78', lamp: '#8bfff0' },
-        { top: '#c9a94e', dark: '#8a6a1c', lamp: '#ffe27a' }
+        { top: '#c9a94e', dark: '#8a6a1c', lamp: '#ffe27a' },
+        { top: '#d0789a', dark: '#8a3a5c', lamp: '#ffb0d0' }
+      ]
+    },
+    {
+      id: 'dschungel', name: 'Dschungelmine', rawThe: 'das Kupfererz',
+      items: ['Kupfererz', 'Drahtrollen', 'Platinen', 'Radios', 'Roboter'],
+      itemsDat: ['Kupfererz', 'Drahtrollen', 'Platinen', 'Radios', 'Robotern'],
+      machines: ['Drahtzieherei', 'Platinenwerk', 'Radiowerk', 'Roboterfabrik'],
+      models: ['ore', 'spool', 'board', 'radio', 'robot'],
+      pal: {
+        plat: '#a9d184', rough: '#8fc06c', cliff: '#8a5a3c', water: '#3aa3e0', yard: '#d2bd93', yardB: '#a48a5e',
+        mesa: '#9ac777', mesaF: '#7d5236', sky: '#bfe0b4'
+      },
+      recolor: {
+        kiln: [{ from: [0, 45], h: 200, s: 0.8 }], press: [{ from: [185, 235], h: -165, s: 1.15 }], engine: [{ from: [95, 175], h: 140, s: 0.9 }],
+        assembly: [{ from: [20, 60], minS: 0.3, h: -38, s: 1.05 }],
+        cliff_a: EARTH, cliff_b: EARTH, rock_a: STONE, rock_b: STONE, rock_c: STONE, pebbles: STONE, grass: [{ h: 62, s: 1.2, l: 0.72 }],
+        ore: MALACHITE, boulder0: MALACHITE, boulder1: MALACHITE, boulder2: MALACHITE, boulder3: MALACHITE, mill_feeder: MALACHITE
+      },
+      decor: { cactus_a: 'palm_a', cactus_b: 'palm_b' },
+      mach: [
+        { top: '#6f95d8', dark: '#35548f', lamp: '#9fd0ff' },
+        { top: '#e0c04a', dark: '#8f741a', lamp: '#fff08a' },
+        { top: '#a57fd0', dark: '#5f3f8f', lamp: '#e0b0ff' },
+        { top: '#d96a5a', dark: '#8f3328', lamp: '#ffb0a0' }
       ]
     }
   ];
@@ -115,7 +156,7 @@
   G.applyMine = function () {
     var def = G.mine().def;
     C.ITEMS = def.items;
-    for (var i = 0; i < 3; i++) C.STAGES[i].name = def.machines[i];
+    for (var i = 0; i < C.NS; i++) C.STAGES[i].name = def.machines[i];
   };
   // tatsächlicher Preis eines Kaufs: Grundpreis, gestreckt und mit dem Faktor der Mine, auf zwei Stellen gerundet
   G.cost = function (base, plain) {
@@ -298,8 +339,8 @@
     }
     // Bodensprenkel
     M.specks = [];
-    for (i = 0; i < 420; i++) {
-      M.specks.push({ x: r() * 1300 - 30, y: 56 + r() * 880, r: 1 + r() * 2.2, c: r() < 0.5 ? 0 : 1 });
+    for (i = 0; i < 520; i++) {
+      M.specks.push({ x: r() * 1620 - 30, y: 56 + r() * 880, r: 1 + r() * 2.2, c: r() < 0.5 ? 0 : 1 });
     }
     // Randfelsen & Kakteen (nur außerhalb der Lauffläche)
     M.decor = [];
@@ -310,11 +351,11 @@
     for (y = 70; y < 390; y += 40 + r() * 30) {
       M.decor.push({ t: r() < 0.3 ? 'cactus' : 'rock', x: 618 + r() * 22, y: y, s: 0.8 + r() * 0.6, v: Math.floor(r() * 4) });
     }
-    for (x = 30; x < 1300; x += 60 + r() * 70) {
+    for (x = 30; x < 1620; x += 60 + r() * 70) {
       if (x > 215 && x < 425) continue;
       M.decor.push({ t: r() < 0.6 ? 'cactus' : 'rock', x: x, y: 6 + r() * 16, s: 0.8 + r() * 0.5, v: Math.floor(r() * 4) });
     }
-    for (x = 680; x < 1300; x += 70 + r() * 80) {
+    for (x = 680; x < 1620; x += 70 + r() * 80) {
       M.decor.push({ t: r() < 0.5 ? 'cactus' : 'rock', x: x, y: 90 + r() * 260, s: 0.9 + r() * 0.6, v: Math.floor(r() * 4) });
     }
   })();
@@ -349,10 +390,15 @@
     { t: function (m) { return 'Verkaufe 100 ' + m.items[3]; }, need: 100, r: 3000, cur: sold(2) },
     { t: 'Stelle 4 Helfer ein', need: 4, r: 3000, cur: function (S) { return S.helpers; } },
     { t: 'Kaufe den Geldboten', need: 1, r: 2000, cur: function (S) { return S.shop.courier; } },
-    { t: 'Bringe alle Förderbänder auf Stufe 4', need: 4, r: 5000, cur: function (S) { return Math.min(S.belt[0], S.belt[1], S.belt[2]); } },
+    { t: 'Erschließe das vierte Gelände', need: 4, r: 4000, cur: function (S) { return S.areas; } },
+    { t: function (m) { return 'Baue: ' + m.machines[3]; }, need: 1, r: 6000, cur: function (S) { return S.mach[3].built ? 1 : 0; } },
+    { t: function (m) { return 'Verkaufe 50 ' + m.items[4]; }, need: 50, r: 8000, cur: sold(3) },
     { earn: 250000, r: 8000 },
+    { t: 'Bringe alle Förderbänder auf Stufe 4', need: 4, r: 10000, cur: function (S) { return Math.min.apply(null, S.belt); } },
     { t: function (m) { return 'Verkaufe 1.000 ' + m.items[3]; }, need: 1000, r: 15000, cur: sold(2) },
-    { t: 'Baue den Hof fertig aus – dann wartet die nächste Mine', need: -1, r: 20000, cur: function () { return G.World.progress()[0]; } }
+    { t: function (m) { return 'Verkaufe 500 ' + m.items[4]; }, need: 500, r: 20000, cur: sold(3) },
+    { earn: 2000000, r: 25000 },
+    { t: 'Baue den Hof fertig aus – dann wartet die nächste Mine', need: -1, r: 30000, cur: function () { return G.World.progress()[0]; } }
   ];
   // Liefert das Ziel fertig für die laufende Mine: Einnahme-Ziele wachsen mit den Warenpreisen,
   // Belohnungen mit den Kosten. Nach der Liste geht es endlos mit Einnahme-Zielen weiter.
@@ -379,7 +425,7 @@
       money: C.START_MONEY,
       goal: 0,          // Nummer des aktuellen Ziels
       stars: 0,         // erschlossene Minen (Dauerbonus)
-      base: { crushed: 0, sold: [0, 0, 0], trucks: 0, earned: 0 },   // Zählerstände beim Start der laufenden Mine
+      base: { crushed: 0, sold: [0, 0, 0, 0], trucks: 0, earned: 0 },   // Zählerstände beim Start der laufenden Mine
       last: 0,          // Zeitpunkt des letzten Speicherns
       view: 'mill',
       seenYard: false,
@@ -390,20 +436,22 @@
       mach: [
         { built: true, lvl: 0, input: 0, output: 0 },
         { built: false, lvl: 0, input: 0, output: 0 },
+        { built: false, lvl: 0, input: 0, output: 0 },
         { built: false, lvl: 0, input: 0, output: 0 }
       ],
-      belt: [0, 0, 0],
+      belt: [0, 0, 0, 0],
       helpers: 0,
       pads: {},
       bays: [
+        { n: 0, cash: 0, order: 0, remaining: null, patience: 0, patienceMax: 1, angry: false },
         { n: 0, cash: 0, order: 0, remaining: null, patience: 0, patienceMax: 1, angry: false },
         { n: 0, cash: 0, order: 0, remaining: null, patience: 0, patienceMax: 1, angry: false },
         { n: 0, cash: 0, order: 0, remaining: null, patience: 0, patienceMax: 1, angry: false }
       ],
       shop: { shoes: 0, pack: 0, hands: 0, price: 0, tip: 0, patience: 0, courier: 0, night: 0, brand: 0, hcap: 0, hspeed: 0 },
       hats: { owned: ['y'], cur: 'y' },
-      player: { x: 320, y: 368, load: [0, 0, 0, 0] },
-      stats: { crushed: 0, scrap: 0, lost: 0, sold: [0, 0, 0], earned: 0, trucks: 0, time: 0 },
+      player: { x: 320, y: 368, load: [0, 0, 0, 0, 0] },
+      stats: { crushed: 0, scrap: 0, lost: 0, sold: [0, 0, 0, 0], earned: 0, trucks: 0, time: 0 },
       sound: true
     };
   };
@@ -415,7 +463,8 @@
       if (def.length && typeof def[0] === 'object') {
         return def.map(function (d, i) { return merge(d, src[i]); });
       }
-      if (def.length && typeof def[0] === 'number' && src.length === def.length) return src.slice();
+      // Zahlenlisten aus älteren Spielständen können kürzer sein (z. B. drei statt vier Stufen): auffüllen
+      if (def.length && typeof def[0] === 'number' && src.length < def.length) return src.concat(def.slice(src.length));
       return src.slice();
     }
     if (def && typeof def === 'object') {
@@ -437,7 +486,7 @@
         if (data && data.v === 1) {
           // "remaining: null" ist ein gültiger Wert und darf nicht überschrieben werden
           S = merge(S, data);
-          for (var i = 0; i < 3; i++) {
+          for (var i = 0; i < S.bays.length; i++) {
             if (data.bays && data.bays[i] && data.bays[i].remaining === null) S.bays[i].remaining = null;
           }
         }

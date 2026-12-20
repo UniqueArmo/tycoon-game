@@ -47,7 +47,7 @@
 
   function offline(elapsed) {
     var S = G.S, cap = G.CFG.OFFLINE_H[S.shop.night] * 3600, sec = Math.min(elapsed, cap), simT = Math.min(sec, 300);
-    var h = 1 / 15, t, e0 = S.stats.earned, eMid = null, cash0 = [S.bays[0].cash, S.bays[1].cash, S.bays[2].cash], gain = 0, i;
+    var h = 1 / 15, t, e0 = S.stats.earned, eMid = null, cash0 = S.bays.map(function (b) { return b.cash; }), gain = 0, i;
     G.rt.silent = true; G.rt.offline = true;
     for (t = 0; t < simT; t += h) {
       if (eMid === null && t >= simT / 2) eMid = S.stats.earned;
@@ -55,7 +55,7 @@
     }
     G.rt.silent = false; G.rt.offline = false;
     // was in der Zwischenzeit auf den Kassen-Paletten gelandet ist, direkt gutschreiben
-    for (i = 0; i < 3; i++) {
+    for (i = 0; i < cash0.length; i++) {
       var d = S.bays[i].cash - cash0[i];
       if (d > 0) { S.bays[i].cash -= d; gain += d; }
     }
@@ -84,19 +84,19 @@
     return { x: 320, y: Math.min(336, M.chute.y + M.pile[k - 1].d / 1.15 + 10) };
   }
   function botTarget() {
-    var S = G.S, P = S.player, L = P.load, W = G.World, lim = W.bridgeLimit(), cap = W.cap(), s, i;
-    if (!S.shop.courier) for (s = 0; s < 3; s++) if (W.bayActive(s) && S.bays[s].cash > 0) return M.cashPad(s);
+    var S = G.S, P = S.player, L = P.load, W = G.World, lim = W.bridgeLimit(), cap = W.cap(), s, i, NS = C.NS;
+    if (!S.shop.courier) for (s = 0; s < NS; s++) if (W.bayActive(s) && S.bays[s].cash > 0) return M.cashPad(s);
     for (i = 0; i < W.pads.length; i++) {
       var p = W.pads[i];
       if (W.padVisible(p) && S.money >= W.padRemaining(p)) return { x: p.x, y: p.y };
     }
-    for (s = 2; s >= 0; s--) {
+    for (s = NS - 1; s >= 0; s--) {
       if (L[s + 1] > 0) {
         var pfb = M.plat(s), want = Math.min(cap, W.truckWaiting(s) ? S.bays[s].remaining : cap);
         if (S.mach[s].output > 0 && W.total(L) < want && P.x > pfb.x - 18 && P.y > pfb.y - 12 && P.y < pfb.y + pfb.d + 18 && P.x < pfb.x + pfb.w + 18) return { x: pfb.x - 8, y: pfb.y + 60 };
-        if (s < 2 && S.mach[s + 1].built && S.belt[s + 1] === 0 && S.mach[s + 1].input < 30) return M.inMark(s + 1);
+        if (s < NS - 1 && S.mach[s + 1].built && S.belt[s + 1] === 0 && S.mach[s + 1].input < 30) return M.inMark(s + 1);
         if (W.truckWaiting(s)) return M.mark(s);
-        if (s < 2 && S.mach[s + 1].built) return M.inMark(s + 1);
+        if (s < NS - 1 && S.mach[s + 1].built) return M.inMark(s + 1);
         return M.mark(s);
       }
     }
@@ -104,9 +104,9 @@
       if (P.y < 400 && L[0] < Math.min(lim, cap) && S.yard.stock > 0) return pilePoint();
       return M.inMark(0);
     }
-    for (s = 2; s >= 0; s--) {
+    for (s = NS - 1; s >= 0; s--) {
       var mc = S.mach[s];
-      if (mc.built && mc.output > 0 && (W.truckWaiting(s) || (s < 2 && S.mach[s + 1].built)) &&
+      if (mc.built && mc.output > 0 && (W.truckWaiting(s) || (s < NS - 1 && S.mach[s + 1].built)) &&
         (mc.input < C.STAGES[s].need || mc.output >= Math.min(cap, 20) || S.belt[s] > 0)) {
         var pf = M.plat(s);
         return { x: pf.x - 8, y: pf.y + 60 };
@@ -154,15 +154,20 @@
     var S = G.S;
     S.view = 'yard'; S.seenYard = true; S.yard.stock = 280; S.money = 320;
     S.mill.hammers = 2; S.mill.speed = 2;
-    if (name === 'mid' || name === 'late') {
+    if (name !== 'yard') {
       S.bridgeLvl = 1; S.belt[0] = 1; S.mach[0].input = 30; S.mach[0].output = 44;
       S.stats.trucks = 3; S.bays[0].n = 2; S.bays[0].cash = 350;
-      S.player.x = 400; S.player.y = 720; S.player.load = [0, 14, 0, 0];
+      S.player.x = 400; S.player.y = 720; S.player.load = [0, 14, 0, 0, 0];
     }
-    if (name === 'late') {
-      S.areas = 3; S.mach[1].built = true; S.mach[2].built = true; S.belt = [2, 1, 1]; S.helpers = 2;
+    if (name === 'late' || name === 'end') {
+      S.areas = 3; S.mach[1].built = true; S.mach[2].built = true; S.belt = [2, 1, 1, 0]; S.helpers = 2;
       S.mach[1].input = 20; S.mach[1].output = 30; S.mach[2].input = 10; S.mach[2].output = 12;
-      S.money = 5200; S.player.x = 700; S.player.y = 800; S.player.load = [0, 6, 9, 0];
+      S.money = 5200; S.player.x = 700; S.player.y = 800; S.player.load = [0, 6, 9, 0, 0];
+    }
+    if (name === 'end') {
+      S.areas = 4; S.mach[3].built = true; S.belt = [3, 2, 2, 1]; S.helpers = 3;
+      S.mach[2].output = 30; S.mach[3].input = 12; S.mach[3].output = 18; S.bays[3].n = 1;
+      S.money = 64000; S.player.x = 1290; S.player.y = 800; S.player.load = [0, 0, 0, 5, 7];
     }
   }
 
@@ -190,7 +195,7 @@
     var testing = params.has('fresh') || params.has('ff') || params.has('demo') || params.has('bot') || params.has('stars');
     G.nosave = testing || params.has('money') || params.has('load') || params.has('px');
     G.S = testing ? G.newState() : G.load();
-    if (params.has('stars')) G.S.stars = parseInt(params.get('stars'), 10) || 0;
+    if (params.has('stars')) { G.S.stars = parseInt(params.get('stars'), 10) || 0; G.S.money = C.START_MONEY * G.mineAt(G.S.stars).cost; }
     G.applyMine();
     G.Models.recolor = G.mine().def.recolor || {};
     if (!G.R3.init(canvas)) document.getElementById('nogl').hidden = false;

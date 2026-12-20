@@ -4,7 +4,7 @@
   var G = window.G, C = G.CFG, M = G.MAP, T = window.THREE, R = G.R3, D = G.D, Mo = G.Models;
   var W3 = G.World3D = {};
   var scene, cam, sun, batch, o = {};
-  var VIEW = 380;
+  var VIEW = 380, NS = C.NS;
 
   var COL = {
     plat: '#efd5a2', rough: '#e2c08c', cliff: '#bb8450', water: '#41b3c2', waterL: '#8fdde4',
@@ -14,9 +14,11 @@
   var THEME = [
     { top: '#cf7f5f', dark: '#8a432e', lamp: '#ffb347' },
     { top: '#86a2bd', dark: '#48627c', lamp: '#8be0ff' },
-    { top: '#78b98a', dark: '#3b724c', lamp: '#d4ff8a' }
+    { top: '#78b98a', dark: '#3b724c', lamp: '#d4ff8a' },
+    { top: '#dba63f', dark: '#8f651d', lamp: '#ffe27a' }
   ];
-  var TRUCK = ['#3d7ea6', '#7b5ea7', '#c2553f'];
+  var TRUCK = ['#3d7ea6', '#7b5ea7', '#c2553f', '#3f9c6b'];
+  var BODY = ['kiln', 'press', 'engine', 'assembly'];
 
   function clear(g) { while (g.children.length) g.remove(g.children[0]); }
   function hatCol() {
@@ -169,7 +171,7 @@
     var m = M.mach(s), th = THEME[s], pf = M.plat(s), g = new T.Group(), a = { g: g }, i;
     var cx = m.x + m.w / 2, cz = m.y + m.d / 2, fz = m.y + m.d;
     Mo.mesh(g, 'platform', pf.x + pf.w / 2, 0, pf.y + pf.d / 2, { noCast: true });
-    a.body = Mo.mesh(g, ['kiln', 'press', 'engine'][s], cx, 0, cz);
+    a.body = Mo.mesh(g, BODY[s], cx, 0, cz);
     a.glowMat = new T.MeshBasicMaterial({ color: new T.Color(th.lamp), transparent: true, opacity: 0 });
     R.box(g, 50, 36, 0.6, th.lamp, cx, 18.6, fz + 1.9, { noCast: true, noRecv: true, material: a.glowMat });
     a.lampMat = new T.MeshBasicMaterial({ color: 0xffb347 });
@@ -187,8 +189,10 @@
     } else if (s === 1) {
       a.press = Mo.mesh(g, 'press_ram', cx + 38, m.h + 32, cz - 9);
       a.pressY = m.h + 32;
-    } else {
+    } else if (s === 2) {
       a.gear = Mo.mesh(g, 'big_gear', cx + 34, m.h + 8.5, cz - 5);
+    } else {
+      a.arm = Mo.mesh(g, 'robo_arm', cx + 40, m.h + 5, cz + 22);
     }
     // fertige Ware auf der Plattform
     var rnd = G.rng(900 + s), list = [], half = R.itemHalf[s + 1];
@@ -284,7 +288,7 @@
     c.beginPath(); c.arc(64, 64, 52, 0, Math.PI * 2); c.stroke();
     ct.tex.needsUpdate = true;
     o.inMarks = []; o.bayMarks = [];
-    for (var s = 0; s < 3; s++) {
+    for (var s = 0; s < NS; s++) {
       var im = M.inMark(s), mk = M.mark(s);
       o.inMarks.push(R.decal(scene, 60, ct, im.x, 1.5, im.y));
       o.bayMarks.push(R.decal(scene, 62, ct, mk.x, 1.5, mk.y));
@@ -292,14 +296,14 @@
   }
   function cash() {
     o.cash = [];
-    for (var s = 0; s < 3; s++) {
+    for (var s = 0; s < NS; s++) {
       var cp = M.cashPad(s), g = new T.Group(), list = [], i;
       Mo.mesh(g, 'pallet', cp.x, 0, cp.y);
       for (i = 0; i < 54; i++) {
         var col = i % 6, row = Math.floor(i / 6) % 3, lay = Math.floor(i / 18);
         list.push({ x: cp.x - 28 + col * 11.2, y: 5.9 + lay * 2.2, z: cp.y - 14 + row * 14 });
       }
-      var coins = R.staticItems(g, 4, list);
+      var coins = R.staticItems(g, R.COIN, list);
       scene.add(g);
       o.cash.push({ g: g, coins: coins });
     }
@@ -367,14 +371,14 @@
     ground(); yard(); millBuilding();
     o.bridge = new T.Group(); o.bridge.position.set(320, 0, 461); scene.add(o.bridge); o.bridgeLvl = -1;
     signs();
-    o.mach = [buildMachine(0), buildMachine(1), buildMachine(2)];
-    o.belts = [null, null, null];
+    o.mach = []; o.belts = []; o.trucks = [];
+    for (k = 0; k < NS; k++) { o.mach.push(buildMachine(k)); o.belts.push(null); }
     pads(); marks(); cash();
-    o.trucks = [buildTruck(0), buildTruck(1), buildTruck(2)];
+    for (k = 0; k < NS; k++) o.trucks.push(buildTruck(k));
     fence(); decor();
     o.player = R.makePerson(scene, 'worker', '#ffd23f');
     o.helpers = [];
-    batch = new R.Batch(scene, [460, 460, 460, 460, 80]);
+    batch = new R.Batch(scene, [460, 460, 460, 460, 460, 80]);
     W3.cam = cam;
   };
 
@@ -414,7 +418,7 @@
     }
 
     // Maschinen, Bänder, Marken
-    for (s = 0; s < 3; s++) {
+    for (s = 0; s < NS; s++) {
       var a = o.mach[s], mc = S.mach[s], rm = rt.mach[s], area = S.areas > s, act = rm.active > 0;
       a.g.visible = area && mc.built;
       a.site.visible = area && !mc.built;
@@ -426,6 +430,7 @@
         a.body.scale.y = act ? 1 + Math.sin(rm.anim * 26) * 0.012 : 1;
         if (a.press) a.press.position.y = a.pressY - (act ? Math.abs(Math.sin(rm.anim * 9)) * 13 : 0);
         if (a.gear) a.gear.rotation.y = rm.anim * 3;
+        if (a.arm) a.arm.rotation.y = Math.sin(rm.anim * 2.4) * 1.05;
         if (a.smoke) {
           for (i = 0; i < a.smoke.length; i++) {
             var sm = rt.smoke[i], mesh = a.smoke[i];
@@ -461,7 +466,7 @@
     }
 
     // LKW, Kasse
-    for (s = 0; s < 3; s++) {
+    for (s = 0; s < NS; s++) {
       var tr = o.trucks[s], st = rt.trucks[s], active = Wd.bayActive(s);
       tr.bay.visible = active;
       o.bayMarks[s].visible = active;
@@ -496,13 +501,13 @@
     for (i = 0; i < rt.helpers.length; i++) {
       var hh = rt.helpers[i];
       if (hh.load > 0) {
-        var cnt = [0, 0, 0, 0];
+        var cnt = [0, 0, 0, 0, 0];
         cnt[hh.stage + 1] = Math.min(hh.load, 52);
         R.addStack(batch, hh.x, hh.y, hh.fx, hh.fy, cnt);
       }
     }
     for (i = 0; i < rt.fx.length; i++) {
-      var f = rt.fx[i], type = f.item > 3 ? 4 : f.item;
+      var f = rt.fx[i], type = f.item > NS ? R.COIN : f.item;
       if (f.kind === 'fly') {
         var x1 = f.x1, y1 = f.y1, z1 = f.z1;
         if (f.tp) { var top = Wd.stackTop(); x1 = top.x; y1 = top.y; z1 = top.z; }
@@ -510,7 +515,7 @@
         batch.add(type, G.lerp(f.x0, x1, e), G.lerp(f.z0, z1, e) + Math.sin(f.t * Math.PI) * f.arc * 1.6, G.lerp(f.y0, y1, e), f.t * 7 + i, 1);
       } else batch.add(type, f.x, f.z, f.y, f.t * 9 + i, 1);
     }
-    for (s = 0; s < 3; s++) {
+    for (s = 0; s < NS; s++) {
       if (!(S.belt[s] > 0 && S.mach[s].built) || rt.beltMove[s] <= 0) continue;
       var pts = M.beltPath(s);
       for (var dd = rt.beltPhase[s] % 30; dd < 2000; dd += 30) {
@@ -520,7 +525,7 @@
       }
     }
     // schwebende Symbole über den Abgabestellen
-    for (s = 0; s < 3; s++) {
+    for (s = 0; s < NS; s++) {
       if (o.inMarks[s].visible) { var im = M.inMark(s); batch.add(s, im.x, 13 + Math.sin(t * 3 + s) * 2.5, im.y, t * 1.6, 1.15); }
       if (o.bayMarks[s].visible) { var mk = M.mark(s); batch.add(s + 1, mk.x, 13 + Math.sin(t * 3 + s + 2) * 2.5, mk.y, t * 1.6, 1.15); }
     }

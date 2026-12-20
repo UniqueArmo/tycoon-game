@@ -821,16 +821,197 @@ def build_props():
     m.box((10, 1.4, 6), (8, -14.3, 8), '#2d3542', bevel=0.5, seg=1)
 
 
+# =========================================================================== vierte Stufe, dritte Mine
+
+def wheel_y(m, r, w, x, z, y_in, col, seg=12):
+    """Radpaar mit Achse entlang Y; y_in = Abstand der Innenseite von der Mitte."""
+    for sy in (-1, 1):
+        y = y_in + w if sy > 0 else -y_in
+        m.cyl(r, w, (x, y, z), col, seg=seg, rot=(90, 0, 0), bevel=min(0.4, w * 0.3))
+
+
+def build_final_items():
+    """Waren der vierten Stufe für Erz- und Kristallmine."""
+    red, red_d = '#e0453a', '#a82f28'
+    m = model('tractor', ground=False, ao=0.5, grad=0.12)
+    m.box((7.6, 4.4, 3.0), (1.8, 0, -0.7), red, bevel=0.7, seg=1)             # Motorhaube
+    m.box((5.0, 5.4, 5.6), (-3.2, 0, 0.9), red, bevel=0.8, seg=1)             # Kabine
+    m.box((5.3, 5.7, 2.2), (-3.2, 0, 2.0), '#bfe6f5', bevel=0.3, seg=1)       # Scheiben
+    m.box((6.0, 6.2, 0.9), (-3.2, 0, 3.9), '#55606e', bevel=0.3, seg=1)       # Dach
+    m.box((0.7, 3.4, 2.0), (5.7, 0, -0.7), '#3a3f4b', bevel=0.2, seg=1)       # Kühler
+    m.box((8.5, 3.2, 1.0), (1.0, 0, -2.4), red_d, bevel=0.3, seg=1)
+    m.cyl(0.5, 3.4, (3.4, 1.2, 0.6), STEEL_L, seg=6)
+    wheel_y(m, 3.4, 2.0, -3.3, -0.6, 2.9, '#23252e')
+    wheel_y(m, 1.5, 2.4, -3.3, -0.6, 2.8, '#ffcb3d', seg=8)
+    wheel_y(m, 2.2, 1.6, 3.7, -1.8, 2.3, '#23252e')
+    wheel_y(m, 1.0, 2.0, 3.7, -1.8, 2.2, '#ffcb3d', seg=8)
+
+    wood, wood_l = '#9a6234', '#b67a44'
+    m = model('chest', ground=False, ao=0.5, grad=0.1)
+    m.box((11.4, 7.4, 4.4), (0, 0, -1.8), wood, bevel=0.5, seg=1)
+    m.cyl(3.7, 11.4, (-5.7, 0, 0.4), wood_l, seg=14, rot=(0, 90, 0))
+    for x in (-3.7, 3.7):
+        m.box((1.3, 7.9, 4.7), (x, 0, -1.75), GOLD, bevel=0.25, seg=1)
+        m.cyl(3.98, 1.3, (x - 0.65, 0, 0.4), GOLD, seg=14, rot=(0, 90, 0))
+    m.box((11.8, 7.8, 0.8), (0, 0, 0.35), '#d9a531', bevel=0.25, seg=1)
+    m.box((2.0, 0.9, 2.4), (0, -3.9, 0.0), '#ffe27a', bevel=0.35, seg=1)
+    m.cyl(0.45, 0.5, (0, -4.3, -0.3), '#5c4410', seg=6, rot=(90, 0, 0))
+    m.box((11.8, 7.8, 0.9), (0, 0, -3.55), '#6d4423', bevel=0.3, seg=1)
+
+
+def build_jungle_items():
+    """Waren der Dschungelmine: Drahtrolle, Platine, Radio, Roboter (das Kupfererz ist das umgefärbte Erz)."""
+    cu, cu_l = '#e0793a', '#f4a15c'
+    m = model('spool', ground=False, ao=0.45, grad=0.1)
+    m.cyl(5.7, 0.95, (0, 0, -2.5), WOOD, seg=14, bevel=0.25)
+    m.cyl(5.7, 0.95, (0, 0, 1.55), WOOD_L, seg=14, bevel=0.25)
+    m.cyl(4.2, 3.3, (0, 0, -1.65), cu, seg=14)
+    for z in (-1.35, -0.3, 0.75):
+        m.cyl(4.55, 0.55, (0, 0, z), cu_l, seg=14, bevel=0.2)
+    m.cyl(1.5, 0.3, (0, 0, 2.3), '#5f3f24', seg=8)
+
+    m = model('board', ground=False, ao=0.45, grad=0.1)
+    m.box((12.4, 9.0, 1.0), (0, 0, -1.5), '#2f9e62', bevel=0.3, seg=1)
+    m.box((4.4, 4.2, 1.5), (-1.2, 0.6, -0.4), '#2b2f3a', bevel=0.3, seg=1)
+    m.box((2.6, 2.6, 0.3), (-1.2, 0.6, 0.45), '#8a93a3')
+    m.box((2.6, 3.4, 1.1), (3.9, -1.9, -0.6), '#2b2f3a', bevel=0.25, seg=1)
+    m.cyl(1.05, 2.7, (4.0, 2.6, -1.1), '#3a86ff', seg=8, bevel=0.25)
+    m.cyl(0.85, 2.1, (-4.7, -2.6, -1.1), '#ffb347', seg=8, bevel=0.2)
+    m.box((1.0, 1.0, 0.9), (-4.7, 2.9, -0.7), '#e2453a', bevel=0.25, seg=1)
+    m.box((1.0, 1.0, 0.9), (-3.0, 3.4, -0.7), '#7dffa0', bevel=0.25, seg=1)
+    m.box((8.6, 0.9, 0.35), (0, -3.9, -0.9), GOLD)
+    for x in (-5.4, 5.4):
+        m.cyl(0.45, 0.25, (x, -3.7 if x < 0 else 3.7, -1.0), '#d7dbe2', seg=6)
+
+    teal, teal_d = '#2fa5a0', '#1f7672'
+    m = model('radio', ground=False, ao=0.5, grad=0.1)
+    m.box((11.2, 5.6, 6.6), (0, 0, -0.3), teal, bevel=0.9, seg=2)
+    m.box((9.4, 0.6, 4.8), (0, -2.75, -0.3), '#f3ead6', bevel=0.25, seg=1)
+    m.cyl(2.0, 0.5, (-2.3, -2.9, -0.3), '#3a3f4b', seg=12, rot=(90, 0, 0))
+    m.cyl(1.2, 0.35, (-2.3, -3.3, -0.3), '#55606e', seg=8, rot=(90, 0, 0))
+    m.cyl(1.25, 0.6, (2.6, -2.9, 0.7), GOLD, seg=10, rot=(90, 0, 0))
+    for x in (1.6, 3.6):
+        m.cyl(0.55, 0.6, (x, -2.9, -1.7), teal_d, seg=6, rot=(90, 0, 0))
+    m.box((11.6, 6.0, 0.8), (0, 0, -3.2), teal_d, bevel=0.3, seg=1)
+    m.tube([(-3.2, 0, 2.8), (-3.2, 0, 3.9), (3.2, 0, 3.9), (3.2, 0, 2.8)], 0.45, '#3a3f4b', seg=6)
+
+    body, cop = '#dfe6ee', '#f08a3c'
+    m = model('robot', ground=False, ao=0.5, grad=0.1)
+    m.box((5.4, 4.2, 3.4), (0, 0, -1.5), body, bevel=0.6, seg=1)
+    m.box((2.6, 0.5, 1.6), (0, -2.1, -1.4), '#3a86ff', bevel=0.2, seg=1)
+    for sx in (-1, 1):
+        m.box((1.9, 2.6, 1.1), (sx * 1.5, -0.2, -3.45), '#3a3f4b', bevel=0.3, seg=1)
+        m.box((1.3, 1.8, 3.0), (sx * 3.4, 0, -1.3), cop, bevel=0.4, seg=1)
+        m.cyl(0.85, 0.5, (sx * 1.6, -2.5, 2.0), '#7df0ff', seg=8, rot=(90, 0, 0))
+        m.cyl(0.6, 0.8, (sx * 3.4 + (0.8 if sx < 0 else 0), 0, 2.0), '#8a93a3', seg=6, rot=(0, 90, 0))
+    m.box((6.4, 4.9, 3.3), (0, 0, 1.85), cop, bevel=0.7, seg=1)
+    m.box((3.0, 0.4, 0.5), (0, -2.5, 0.9), '#5c2f12')
+    m.cyl(0.28, 0.9, (0, 0, 3.4), STEEL_L, seg=6)
+    m.sphere(0.6, (0, 0, 4.5), '#e2453a', seg=8, rings=6)
+
+
+def frond(m, loc, length, width, tilt, turn, col):
+    """Palmwedel: flacher, spitz zulaufender Körper, der von loc schräg nach außen hängt."""
+    m.add(p_lathe([(width * 0.45, 0), (width, length * 0.3), (width * 0.7, length * 0.7), (0, length)], 4), col,
+          xf(loc, (tilt, 0, turn), (1, 0.16, 1)), flat=True)
+
+
+def build_jungle_decor():
+    """Landschaft der Dschungelmine: Palme und Busch (statt Kakteen)."""
+    greens = ('#2f9e58', '#48b86b', '#257f48')
+    m = model('palm_a', ao=0.5, grad=0.15)
+    trunk = [(0, 0, 0), (1.0, 0, 12), (3.2, 0, 24), (6.6, 0, 36), (9.5, 0, 47)]
+    m.tube(trunk, 2.7, '#a3733f', seg=8)
+    for i in range(1, 9):
+        t = i / 9.0
+        k = t * (len(trunk) - 1)
+        a, b = trunk[int(k)], trunk[min(len(trunk) - 1, int(k) + 1)]
+        f = k - int(k)
+        m.cyl(3.15, 1.3, (a[0] + (b[0] - a[0]) * f, 0, a[2] + (b[2] - a[2]) * f), '#8a5c30', seg=8, bevel=0.3)
+    m.rock(5, (0, 0, 0.5), top_light('#8a8f86', '#a9aea3'), seed=91, subdiv=1, rough=0.3, squash=(1.2, 1.1, 0.5))
+    top = (9.5, 0, 47)
+    for i in range(7):
+        frond(m, top, 27, 4.6, 78 + (i % 2) * 14, i * 360 / 7 + 10, greens[i % 3])
+    for i in range(5):
+        frond(m, (top[0], top[1], top[2] + 1), 18, 3.8, 42, i * 72 + 40, greens[(i + 1) % 3])
+    for (dx, dy) in ((2.2, 0.6), (-1.6, 1.8), (-0.4, -2.2)):
+        m.sphere(2.1, (top[0] + dx, top[1] + dy, top[2] - 2.6), '#7a4a2a', seg=8, rings=6)
+
+    m = model('palm_b', ao=0.5, grad=0.2)
+    rnd = random.Random(17)
+    for i in range(9):
+        frond(m, (rnd.uniform(-1.5, 1.5), rnd.uniform(-1.5, 1.5), 0), rnd.uniform(15, 21), 5.2, rnd.uniform(34, 62),
+              i * 40 + rnd.uniform(-12, 12), greens[i % 3])
+    for i in range(4):
+        frond(m, (0, 0, 0), 12, 3.6, 14, i * 90 + 20, greens[(i + 2) % 3])
+    m.cyl(0.7, 15, (1.5, -1.0, 0), '#3f8f4f', seg=6)
+    for i in range(5):
+        a = math.radians(i * 72)
+        m.sphere(1.0, (1.5 + math.cos(a) * 2.3, -1.0 + math.sin(a) * 2.3, 15.2), '#ff5d8f', scale=(2.0, 2.0, 0.9), seg=8, rings=6)
+    m.sphere(1.5, (1.5, -1.0, 15.9), '#ffd86b', seg=8, rings=6)
+
+
+def build_assembly():
+    """Vierte Maschine: Werkhalle mit Sheddach und Greifarm auf dem Dach."""
+    fy = -MD / 2
+    top, dark = '#dba63f', '#8f651d'
+    m = model('assembly', ao=0.62, grad=0.06)
+    machine_base(m, top, dark, '#e8bd62', '#efe2c4')
+    for x in (-76, -40, 40, 76):
+        m.box((3.2, MD + 1.8, MH - 14), (x, 0, 6 + (MH - 14) / 2 + 1), shade(top, 0.86), bevel=0.6, seg=1)
+    m.box((MW + 1.0, MD + 1.0, 4.5), (0, 0, 11.5), '#4a4f5c', bevel=0.4, seg=1)
+    for sx in (-1, 1):
+        m.box((13, 1.6, 13), (sx * 58, fy - 0.3, 26), '#6b4a12', bevel=0.8, seg=1)
+        m.box((10.5, 1.8, 10.5), (sx * 58, fy - 0.5, 26), '#bfe6f5', bevel=0.6, seg=1)
+        m.box((10.9, 2.0, 1.0), (sx * 58, fy - 0.6, 26), '#6b4a12')
+    # Westwand: Rolltor mit Warnstreifen, Rohr
+    m.box((1.8, 36, 30), (-MW / 2 - 0.3, 6, 23), '#4a4f5c', bevel=0.8, seg=1)
+    for i in range(6):
+        m.box((2.2, 32, 3.6), (-MW / 2 - 0.5, 6, 11.5 + i * 4.4), '#c9ced6' if i % 2 else '#aeb5c0', bevel=0.4, seg=1)
+    for i in range(8):
+        m.box((2.4, 4.0, 3.0), (-MW / 2 - 0.6, -8 + i * 4.0, 36.8), '#ffcb3d' if i % 2 else DARK)
+    m.tube([(-MW / 2 - 2.5, -30, 6), (-MW / 2 - 2.5, -30, 50), (-MW / 2 + 10, -30, 58)], 2.2, STEEL_L, seg=8)
+    # Sheddach mit Oberlichtern
+    for x0 in (-6, 21, 48):
+        m.add(p_prism([(0, 0), (25, 0), (25, 2.5), (3, 14), (0, 14)], 38, bevel=0.6, seg=1), '#b9862b',
+              xf((x0, 23, MH + 1.6), (90, 0, 0)))
+        m.box((0.9, 32, 8.5), (x0 - 0.3, 23, MH + 8.4), '#bfe6f5', bevel=0.3, seg=1)
+    # Sockel für den Greifarm
+    m.cyl(10, 4, (40, -22, MH + 1), '#4a4f5c', seg=14, bevel=0.8)
+    m.cyl(7.5, 1.6, (40, -22, MH + 5), '#ffcb3d', seg=14, bevel=0.4)
+    hopper(m, (-52, 27, MH + 1.4))
+
+    org, org_d = '#f08a3c', '#b85f1f'
+    a = model('robo_arm', ground=False, ao=0.5, grad=0.03)
+    a.cyl(6.2, 4.5, (0, 0, 0), '#3a3f4b', seg=12, bevel=0.8)
+    a.cyl(3.8, 15, (0, 0, 4), org, seg=10, bevel=0.6)
+    a.cyl(4.8, 9.4, (-4.7, 0, 19.5), '#3a3f4b', seg=10, rot=(0, 90, 0), bevel=0.6)
+    s35, c35 = math.sin(math.radians(35)), math.cos(math.radians(35))
+    a.box((5.2, 5.2, 23), (0, -11.5 * s35, 19.5 + 11.5 * c35), org, bevel=1.0, seg=1, rot=(35, 0, 0))
+    ex, ez = -23 * s35, 19.5 + 23 * c35
+    a.cyl(4.0, 7.8, (-3.9, ex, ez), '#3a3f4b', seg=10, rot=(0, 90, 0), bevel=0.5)
+    s2, c2 = math.sin(math.radians(112)), math.cos(math.radians(112))
+    a.box((4.2, 4.2, 19), (0, ex - 9.5 * s2, ez + 9.5 * c2), org_d, bevel=0.8, seg=1, rot=(112, 0, 0))
+    hx, hz = ex - 19 * s2, ez + 19 * c2
+    a.box((8.4, 3.4, 3.2), (0, hx, hz), '#3a3f4b', bevel=0.7, seg=1)
+    for sx in (-1, 1):
+        a.box((1.7, 2.6, 6.5), (sx * 3.3, hx, hz - 4.2), STEEL_L, bevel=0.4, seg=1, rot=(0, sx * 10, 0))
+
+
 def build_all():
     build_items()
     build_crystal_items()
+    build_final_items()
+    build_jungle_items()
     build_people()
     build_truck()
     build_machines()
+    build_assembly()
     build_mill_house()
     build_mill()
     build_nature()
     build_crystal_decor()
+    build_jungle_decor()
     build_cliffs()
     build_bridges()
     build_props()

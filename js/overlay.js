@@ -64,7 +64,7 @@
     D.text(ctx, G.fmt(S.yard.stock) + ' / ' + G.fmt(cap) + ' kg', p.x + 8, p.y + 0.5, 11.5, CREAM);
 
     // Bauplätze
-    for (s = 1; s < 3; s++) {
+    for (s = 1; s < C.NS; s++) {
       if (S.areas > s && !S.mach[s].built) {
         var m = M.mach(s);
         p = pr(m.x + m.w / 2, 0, m.y + 36);
@@ -84,7 +84,7 @@
       D.text(ctx, Wd.padLabel(pad), p.x, p.y - 34, 11.5, CREAM, 'rgba(40,25,10,.8)');
     }
 
-    for (s = 0; s < 3; s++) {
+    for (s = 0; s < C.NS; s++) {
       if (S.areas > s && S.mach[s].built) machineBubble(ctx, s);
       if (Wd.bayActive(s)) {
         truckTag(ctx, s);

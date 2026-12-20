@@ -17,6 +17,7 @@
     tmpV = new T.Vector3();
     R.ok = true;
     R.buildItemGeoms();
+    R.buildIcons();
     return true;
   };
 
@@ -168,10 +169,54 @@
   R.buildItemGeoms = function () {
     var Mo = G.Models, m = Mo.mat();
     R.itemGeo = G.mine().def.models.concat(['coin']).map(Mo.geo);
-    R.itemMat = [m, m, m, m, m];
+    R.COIN = R.itemGeo.length - 1;                 // Nummer der Münze hinter den Waren
+    R.itemMat = R.itemGeo.map(function () { return m; });
     // Größe (Basis-Skalierung) und halbe Höhe je Ware
-    R.itemScale = [6.2, 1, 1, 1, 1];
-    R.itemHalf = [4.6, 2.5, 2, 3.6, 1];
+    R.itemScale = [6.2, 1, 1, 1, 1, 1];
+    R.itemHalf = [4.6, 2.5, 2, 3.6, 4.1, 1];
+  };
+
+  // Symbolbilder der Waren für Sprechblasen und Anzeigen: jedes Modell einmal klein rendern
+  R.buildIcons = function () {
+    var N = 128, rt = new T.WebGLRenderTarget(N, N), scene = new T.Scene(), cam = new T.OrthographicCamera(-1, 1, 1, -1, 1, 400);
+    var buf = new Uint8Array(N * N * 4), sun = new T.DirectionalLight(0xffffff, 0.5);
+    scene.add(new T.HemisphereLight(0xffffff, 0xe0d0b8, 0.8));
+    sun.position.set(-40, 90, 30);
+    scene.add(sun);
+    R.renderer.setClearColor(0x000000, 0);
+    R.icons = R.itemGeo.map(function (geo) {
+      var mesh = new T.Mesh(geo, G.Models.mat()), sp = geo.boundingSphere, r = sp.radius * 1.04, x, y;
+      mesh.position.copy(sp.center).multiplyScalar(-1);
+      scene.add(mesh);
+      cam.left = -r; cam.right = r; cam.top = r; cam.bottom = -r;
+      cam.position.set(-100, 122, 100);
+      cam.lookAt(0, 0, 0);
+      cam.updateProjectionMatrix();
+      R.renderer.setRenderTarget(rt);
+      R.renderer.clear();
+      R.renderer.render(scene, cam);
+      R.renderer.readRenderTargetPixels(rt, 0, 0, N, N, buf);
+      scene.remove(mesh);
+      // Bild steht auf dem Kopf; umdrehen und mit dunklem Rand versehen, damit es auf hellem Grund lesbar bleibt
+      var raw = document.createElement('canvas'), rc = raw.getContext('2d'), img = rc.createImageData(N, N);
+      raw.width = raw.height = N;
+      for (y = 0; y < N; y++) img.data.set(buf.subarray((N - 1 - y) * N * 4, (N - y) * N * 4), y * N * 4);
+      rc.putImageData(img, 0, 0);
+      var sil = document.createElement('canvas'), sc = sil.getContext('2d');
+      sil.width = sil.height = N;
+      sc.drawImage(raw, 0, 0);
+      sc.globalCompositeOperation = 'source-in';
+      sc.fillStyle = 'rgba(38,30,26,.9)';
+      sc.fillRect(0, 0, N, N);
+      var out = document.createElement('canvas'), oc = out.getContext('2d'), M = N + 16;
+      out.width = out.height = M;
+      for (x = 0; x < 8; x++) oc.drawImage(sil, 8 + Math.cos(x * Math.PI / 4) * 5, 8 + Math.sin(x * Math.PI / 4) * 5);
+      oc.drawImage(raw, 8, 8);
+      return out;
+    });
+    R.renderer.setRenderTarget(null);
+    R.renderer.setClearColor(0x000000, 1);
+    rt.dispose();
   };
 
   // feste Instanzgruppe (z. B. Erzhaufen): alle Plätze vorab gesetzt, sichtbar ist nur "count"
@@ -196,7 +241,7 @@
   // bewegliche Waren (getragene Stapel, fliegende Teile, Bandware): jedes Bild neu befüllt
   R.Batch = function (scene, caps) {
     this.meshes = [];
-    for (var t = 0; t < 5; t++) {
+    for (var t = 0; t < R.itemGeo.length; t++) {
       var m = new T.InstancedMesh(R.itemGeo[t], R.itemMat[t], caps[t]);
       m.instanceMatrix.setUsage(T.DynamicDrawUsage);
       m.count = 0; m.cap = caps[t];
@@ -205,7 +250,7 @@
       this.meshes.push(m);
     }
   };
-  R.Batch.prototype.begin = function () { for (var t = 0; t < 5; t++) this.meshes[t].count = 0; };
+  R.Batch.prototype.begin = function () { for (var t = 0; t < this.meshes.length; t++) this.meshes[t].count = 0; };
   R.Batch.prototype.add = function (t, x, y, z, rot, s, sy) {
     var m = this.meshes[t], i = m.count;
     if (i >= m.cap) return;
@@ -217,7 +262,7 @@
     a[o + 12] = x; a[o + 13] = y; a[o + 14] = z; a[o + 15] = 1;
     m.count = i + 1;
   };
-  R.Batch.prototype.end = function () { for (var t = 0; t < 5; t++) this.meshes[t].instanceMatrix.needsUpdate = true; };
+  R.Batch.prototype.end = function () { for (var t = 0; t < this.meshes.length; t++) this.meshes[t].instanceMatrix.needsUpdate = true; };
 
   // ---------- Figur ----------
   // kind: 'worker' oder 'helper'. Rumpf, Kopf, Arme und Beine sind einzelne Teile mit Gelenkpunkten.
@@ -258,15 +303,15 @@
     o.head.rotation.x = moving ? -0.06 : 0;
   };
   // Stapel auf dem Rücken einer Figur in die Batch schreiben; counts = Stück je Ware
-  var COLS = [[0, -12.5], [-10, -14.5], [10, -14.5], [0, -23]];
+  var COLS = [[0, -12.5], [-10, -14.5], [10, -14.5], [0, -23]], SQUASH = [0.55, 0.86, 1.15, 0.62, 0.54];
   R.addStack = function (batch, x, z, dirX, dirZ, counts) {
     var rot = Math.atan2(dirX, dirZ), c = Math.cos(rot), s = Math.sin(rot), i = 0, t, k;
-    for (t = 0; t < 4; t++) {
+    for (t = 0; t < counts.length; t++) {
       for (k = 0; k < counts[t]; k++, i++) {
         if (i >= 104) return;
         var col = COLS[Math.floor(i / 26)], row = i % 26;
         var lx = col[0] + ((row * 7) % 3 - 1) * 0.5, lz = col[1];
-        batch.add(t, x + (lx * c + lz * s) * 1.25, 18.8 + row * 4.4, z + (-lx * s + lz * c) * 1.25, rot + ((row * 5) % 4) * 0.12, t === 0 ? 0.92 : 1, t === 0 ? 0.55 : (t === 3 ? 0.62 : (t === 1 ? 0.86 : 1.15)));
+        batch.add(t, x + (lx * c + lz * s) * 1.25, 18.8 + row * 4.4, z + (-lx * s + lz * c) * 1.25, rot + ((row * 5) % 4) * 0.12, t === 0 ? 0.92 : 1, SQUASH[t]);
       }
     }
   };

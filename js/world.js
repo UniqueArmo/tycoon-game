@@ -4,7 +4,9 @@
   var G = window.G, C = G.CFG, M = G.MAP;
   var W = G.World = {};
 
-  function total(l) { return l[0] + l[1] + l[2] + l[3]; }
+  var NS = C.NS;
+  function total(l) { var n = 0; for (var i = 0; i < l.length; i++) n += l[i]; return n; }
+  function zeros(n) { var a = []; while (a.length < n) a.push(0); return a; }
   function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
   function smooth(t) { t = G.clamp(t, 0, 1); return t * t * (3 - 2 * t); }
   W.total = total;
@@ -38,7 +40,7 @@
     }
     if (y >= 528) {                                                      // Südseite
       if (x < 40 || x > W.worldW() - 34 || y > M.southY1) return false;
-      for (s = 0; s < 3; s++) {
+      for (s = 0; s < NS; s++) {
         if (!S.mach[s].built) continue;
         m = M.mach(s);
         if (x > m.x - 12 && x < m.x + m.w + 12 && y > m.y - 8 && y < m.y + m.d + 4) return false;
@@ -91,8 +93,7 @@
       lvl: function () { return G.S.areas - 1; },
       apply: function () { G.S.areas++; }
     });
-    [0, 1, 2].forEach(function (s) {
-      var st = C.STAGES[s];
+    C.STAGES.forEach(function (st, s) {
       if (s > 0) {
         pads.push({
           id: 'build' + s, icon: 'build', name: st.name, x: 505 + 300 * s, y: 748, costs: [st.buildCost],
@@ -135,7 +136,7 @@
   W.padVisible = function (p) { return p.vis() && W.padCost(p) !== null; };
   W.padRemaining = function (p) { return W.padCost(p) - (G.S.pads[p.id] || 0); };
   W.padLabel = function (p) {
-    if (p.id === 'belt0' || p.id === 'belt1' || p.id === 'belt2') return p.lvl() > 0 ? 'Band-Tempo' : 'Förderband';
+    if (p.id.indexOf('belt') === 0) return p.lvl() > 0 ? 'Band-Tempo' : 'Förderband';
     return p.name;
   };
 
@@ -158,7 +159,7 @@
     if (!G.walkable(S.player.x, S.player.y)) { S.player.x = 320; S.player.y = 368; }
     rt.cam = { x: S.player.x, y: S.player.y };
     rt.trucks = [];
-    for (s = 0; s < 3; s++) {
+    for (s = 0; s < NS; s++) {
       var t = { state: 'gone', t: 0.5, x: -300, y: M.road.laneY, load: 0 };
       if (W.bayActive(s) && S.bays[s].remaining > 0) {
         t.state = 'waiting'; t.x = M.bayX(s); t.y = M.road.parkY;
@@ -168,8 +169,8 @@
     }
     rt.helpers = [];
     for (s = 0; s < S.helpers; s++) addHelper();
-    rt.mach = [{ active: 0, anim: 0 }, { active: 0, anim: 0 }, { active: 0, anim: 0 }];
-    rt.beltMove = [0, 0, 0]; rt.beltPhase = [0, 0, 0];
+    rt.mach = C.STAGES.map(function () { return { active: 0, anim: 0 }; });
+    rt.beltMove = zeros(NS); rt.beltPhase = zeros(NS);
     rt.hint = { txt: '', pos: null }; rt.hintT = 0;
     W.pads = mkPads();
   };
@@ -219,7 +220,7 @@
 
   function updTrucks(dt) {
     var S = G.S, rt = G.rt, R = M.road;
-    for (var s = 0; s < 3; s++) {
+    for (var s = 0; s < NS; s++) {
       if (!W.bayActive(s)) continue;
       var t = rt.trucks[s], b = S.bays[s], bx = M.bayX(s);
       if (t.state === 'gone') {
@@ -269,7 +270,7 @@
   function spill() {
     var S = G.S, P = S.player, L = P.load, rt = G.rt, n = total(L), i, k = 0;
     if (!rt.silent) {
-      for (i = 0; i < 4; i++) {
+      for (i = 0; i < L.length; i++) {
         for (var j = 0; j < Math.min(L[i], 14) && k < 26; j++, k++) {
           var side = Math.random() < 0.5 ? -1 : 1;
           rt.fx.push({
@@ -281,7 +282,7 @@
       }
     }
     S.stats.lost += n;
-    P.load = [0, 0, 0, 0];
+    P.load = zeros(NS + 1);
     rt.shake = 1; rt.wobble = 1;
     popText(P.x, P.y, 70, 'Zu schwer!', '#ff6b5e', 21);
     G.audio.play('fail');
@@ -319,7 +320,7 @@
       }
     } else { rt.acc.pile = 0; if (P.y > 392 || k === 0 || !inPile(P, Math.max(1, k))) rt.limitPause = 0; }
 
-    for (s = 0; s < 3; s++) {
+    for (s = 0; s < NS; s++) {
       if (S.areas <= s) break;
       var mc = S.mach[s];
       if (mc.built) {
@@ -410,7 +411,7 @@
   // ---------- Maschinen & Bänder ----------
   function updMachines(dt) {
     var S = G.S, rt = G.rt, s, n;
-    for (s = 0; s < 3; s++) {
+    for (s = 0; s < NS; s++) {
       var mc = S.mach[s], rm = rt.mach[s], st = C.STAGES[s];
       if (!mc.built) continue;
       // Förderband speist die Maschine
@@ -440,7 +441,7 @@
   // ---------- Helfer ----------
   function pickJob() {
     var S = G.S, best = -1, bv = 0;
-    for (var s = 0; s < 3; s++) {
+    for (var s = 0; s < NS; s++) {
       if (!truckWaiting(s) || S.mach[s].output <= 0) continue;
       var val = Math.min(S.bays[s].remaining, S.mach[s].output) * C.STAGES[s].price;
       if (val > bv) { bv = val; best = s; }
@@ -511,12 +512,12 @@
       return { txt: '' };
     }
     if (!S.shop.courier) {
-      for (s = 0; s < 3; s++) if (W.bayActive(s) && S.bays[s].cash > 0) return { txt: 'Sammle deine Einnahmen ein', pos: M.cashPad(s) };
+      for (s = 0; s < NS; s++) if (W.bayActive(s) && S.bays[s].cash > 0) return { txt: 'Sammle deine Einnahmen ein', pos: M.cashPad(s) };
     }
     if (total(L) > lim && P.y < 400) return { txt: 'Zu schwer für die Brücke – höchstens ' + lim + ' kg!', pos: null, warn: true };
-    for (s = 2; s >= 0; s--) {
+    for (s = NS - 1; s >= 0; s--) {
       if (L[s + 1] > 0) {
-        if (s < 2 && S.mach[s + 1].built && S.mach[s + 1].input < C.STAGES[s + 1].need * 4 && !truckWaiting(s)) {
+        if (s < NS - 1 && S.mach[s + 1].built && S.mach[s + 1].input < C.STAGES[s + 1].need * 4 && !truckWaiting(s)) {
           return { txt: 'Wirf ' + C.ITEMS[s + 1] + ' in: ' + C.STAGES[s + 1].name, pos: M.inMark(s + 1) };
         }
         if (W.bayActive(s)) return { txt: 'Belade den LKW mit ' + G.mine().def.itemsDat[s + 1], pos: M.mark(s) };
@@ -530,7 +531,7 @@
       var p = W.pads[i];
       if (W.padVisible(p) && S.money >= W.padRemaining(p)) return { txt: 'Stell dich auf das Feld »' + W.padLabel(p) + '«', pos: { x: p.x, y: p.y } };
     }
-    for (s = 2; s >= 0; s--) {
+    for (s = NS - 1; s >= 0; s--) {
       if (S.mach[s].built && S.mach[s].output > 0) {
         var pf = M.plat(s);
         return { txt: 'Hol die ' + C.ITEMS[s + 1] + ' ab', pos: { x: pf.x + pf.w / 2, y: pf.y + pf.d / 2 } };

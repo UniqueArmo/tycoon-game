@@ -224,6 +224,7 @@
       [C.ITEMS[1] + ' verkauft', G.fmt(st.sold[0])],
       [C.ITEMS[2] + ' verkauft', G.fmt(st.sold[1])],
       [C.ITEMS[3] + ' verkauft', G.fmt(st.sold[2])],
+      [C.ITEMS[4] + ' verkauft', G.fmt(st.sold[3])],
       ['LKW beladen', G.fmt(st.trucks)],
       ['Einnahmen gesamt', G.fmt(st.earned)],
       ['In die Schlucht gefallen', G.fmt(st.lost) + ' kg'],
