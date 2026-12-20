@@ -54,7 +54,7 @@ button { font-family: inherit; border: 0; cursor: pointer; color: inherit; touch
 
 #hint {
   position: absolute; left: 50%; transform: translateX(-50%);
-  top: calc(env(safe-area-inset-top, 0px) + var(--u) * 62);
+  top: calc(env(safe-area-inset-top, 0px) + var(--u) * 122);
   max-width: 88%; background: rgba(29, 43, 69, .9); color: var(--cream); font-weight: 700;
   font-size: calc(var(--u) * 13.5); line-height: 1.25; text-align: center;
   padding: calc(var(--u) * 6) calc(var(--u) * 14); border-radius: calc(var(--u) * 16);
@@ -62,11 +62,36 @@ button { font-family: inherit; border: 0; cursor: pointer; color: inherit; touch
 #hint.warn { background: rgba(190, 50, 40, .94); color: #fff; }
 
 .pill {
-  position: absolute; right: calc(var(--u) * 12); top: calc(env(safe-area-inset-top, 0px) + var(--u) * 104);
+  position: absolute; right: calc(var(--u) * 12); top: calc(env(safe-area-inset-top, 0px) + var(--u) * 62);
   background: var(--navy); color: var(--cream); font-weight: 800; font-size: calc(var(--u) * 14);
   padding: calc(var(--u) * 9) calc(var(--u) * 14); border-radius: calc(var(--u) * 20);
   box-shadow: 0 calc(var(--u) * 3) 0 rgba(0, 0, 0, .25);
 }
+#starsTop { font-size: calc(var(--u) * 12.5); color: #ffd75a; font-weight: 800; margin-left: calc(var(--u) * 2); }
+
+/* ---------- aktuelles Ziel ---------- */
+#goal {
+  position: absolute; left: calc(var(--u) * 12); top: calc(env(safe-area-inset-top, 0px) + var(--u) * 60);
+  width: calc(var(--u) * 206); text-align: left; background: rgba(29, 43, 69, .94); color: var(--cream);
+  padding: calc(var(--u) * 6) calc(var(--u) * 10) calc(var(--u) * 7); border-radius: calc(var(--u) * 14);
+  box-shadow: 0 calc(var(--u) * 3) 0 rgba(0, 0, 0, .25); display: flex; flex-direction: column; gap: calc(var(--u) * 4);
+}
+#goal[hidden] { display: none; }
+#goal .gt { font-weight: 800; font-size: calc(var(--u) * 11.5); line-height: 1.2; }
+#goal .gt::before { content: '🎯 '; }
+#goal .gl { display: flex; align-items: center; gap: calc(var(--u) * 6); font-size: calc(var(--u) * 11); font-weight: 800; }
+.gb { flex: 1; height: calc(var(--u) * 7); border-radius: calc(var(--u) * 4); background: rgba(255, 255, 255, .18); overflow: hidden; display: block; }
+.gb i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ffd75a, #f59a2c); border-radius: inherit; }
+#goal .gn { opacity: .8; font-variant-numeric: tabular-nums; }
+#goal .gr { display: flex; align-items: center; gap: calc(var(--u) * 3); color: #ffd75a; }
+#goal .gr .coin, #awayGain .coin { width: calc(var(--u) * 13); height: calc(var(--u) * 13); }
+#goal.done { background: linear-gradient(#49b96b, #2f9a55); animation: nudge 1s infinite; }
+@keyframes nudge { 50% { transform: scale(1.04); } }
+#goal.done .gt::before { content: '🎁 '; }
+#goal.done .gb, #goal.done .gn { display: none; }
+#goal.done .gr { color: #fff; font-size: calc(var(--u) * 13); }
+#goal:active { transform: translateY(calc(var(--u) * 2)); }
+
 #frame[data-view="mill"] #btnMill { display: none; }
 #frame[data-view="yard"] #millPanel { display: none; }
 
@@ -185,6 +210,19 @@ button { font-family: inherit; border: 0; cursor: pointer; color: inherit; touch
 #stats { display: grid; grid-template-columns: 1fr auto; gap: calc(var(--u) * 5) calc(var(--u) * 12); font-size: calc(var(--u) * 13.5); margin-bottom: calc(var(--u) * 14); }
 #stats span { color: #6d6478; font-weight: 600; }
 #stats b { text-align: right; font-variant-numeric: tabular-nums; }
+#mine { background: #efe0bd; border-radius: calc(var(--u) * 14); padding: calc(var(--u) * 12); margin-bottom: calc(var(--u) * 14); }
+#mine h3 { margin: 0 0 calc(var(--u) * 6); font-size: calc(var(--u) * 16); }
+#mine h3 span { color: #c98a12; }
+#mine .gb { background: rgba(0, 0, 0, .12); margin-bottom: calc(var(--u) * 10); height: calc(var(--u) * 9); flex: none; }
+#mine .big { width: 100%; font-size: calc(var(--u) * 15); padding: calc(var(--u) * 10); }
+#mine .big.no { filter: grayscale(1); opacity: .55; }
+#mine .big.arm { background: linear-gradient(#ff8a5a, #e2452f); color: #fff; box-shadow: 0 calc(var(--u) * 5) 0 #9c2a1b; }
+#awayGain {
+  display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 8); font-size: calc(var(--u) * 30); font-weight: 800;
+  margin: calc(var(--u) * 4) 0 calc(var(--u) * 14); color: #2f8a4c; font-variant-numeric: tabular-nums;
+}
+#awayGain .coin { width: calc(var(--u) * 26); height: calc(var(--u) * 26); }
+#away .big { width: 100%; }
 .danger {
   width: 100%; background: #e9d9d2; color: #a3382c; font-weight: 800; font-size: calc(var(--u) * 14);
   padding: calc(var(--u) * 11); border-radius: calc(var(--u) * 12);

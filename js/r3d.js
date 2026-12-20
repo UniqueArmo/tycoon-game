@@ -95,6 +95,13 @@
     tex.anisotropy = 4;
     return { canvas: c, ctx: c.getContext('2d'), tex: tex };
   };
+  // Farbe heller (f > 1: Anteil Weiß) oder dunkler (f < 1) machen
+  R.tone = function (hex, f) {
+    var c = new T.Color(hex);
+    if (f < 1) c.multiplyScalar(f); else c.lerp(new T.Color(0xffffff), f - 1);
+    return '#' + c.getHexString();
+  };
+  R.sand = function (hex, seed) { return R.groundTex(hex, R.tone(hex, 1.32), R.tone(hex, 0.93), seed); };
   // kachelbare Bodentextur: weiche Flecken und Sprenkel in den angegebenen Farben
   R.groundTex = function (base, light, dark, seed) {
     var N = 512, ct = R.canvasTex(N, N), c = ct.ctx, rnd = G.rng(seed), i, k;
@@ -160,7 +167,7 @@
   // ---------- Waren (Modelle aus Blender) ----------
   R.buildItemGeoms = function () {
     var Mo = G.Models, m = Mo.mat();
-    R.itemGeo = ['ore', 'ingot', 'gear', 'motor', 'coin'].map(Mo.geo);
+    R.itemGeo = G.mine().def.models.concat(['coin']).map(Mo.geo);
     R.itemMat = [m, m, m, m, m];
     // Größe (Basis-Skalierung) und halbe Höhe je Ware
     R.itemScale = [6.2, 1, 1, 1, 1];

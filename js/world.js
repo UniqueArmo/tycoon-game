@@ -14,7 +14,7 @@
   W.bridgeLimit = function () { return C.BRIDGE_LIMITS[G.S.bridgeLvl]; };
   W.playerSpeed = function () { return C.PLAYER_SPEED * (1 + 0.12 * G.S.shop.shoes); };
   W.handMult = function () { return 1 + 0.3 * G.S.shop.hands; };
-  W.priceMult = function () { return (1 + 0.1 * G.S.shop.price) * (1 + 0.05 * G.S.shop.brand); };
+  W.priceMult = function () { return (1 + 0.1 * G.S.shop.price) * (1 + 0.05 * G.S.shop.brand) * G.mine().price; };
   W.tipRate = function () { return C.TIP + 0.1 * G.S.shop.tip; };
   W.patienceMult = function () { return 1 + 0.25 * G.S.shop.patience; };
   W.helperCap = function () { return C.HELPER_CAPS[G.S.shop.hcap]; };
@@ -124,7 +124,13 @@
   }
   W.padCost = function (p) {
     var l = p.lvl();
-    return l < p.costs.length ? p.costs[l] : null;
+    return l < p.costs.length ? G.cost(p.costs[l]) : null;
+  };
+  // Ausbaustand des Hofs: [gekaufte Stufen, alle Stufen] – ist alles gebaut, geht es in die nächste Mine
+  W.progress = function () {
+    var a = 0, b = 0;
+    for (var i = 0; i < W.pads.length; i++) { a += Math.min(W.pads[i].lvl(), W.pads[i].costs.length); b += W.pads[i].costs.length; }
+    return [a, b];
   };
   W.padVisible = function (p) { return p.vis() && W.padCost(p) !== null; };
   W.padRemaining = function (p) { return W.padCost(p) - (G.S.pads[p.id] || 0); };
@@ -498,10 +504,10 @@
     var S = G.S, P = S.player, L = P.load, lim = W.bridgeLimit(), s, i;
     if (S.view === 'mill') {
       if (!S.seenYard) {
-        if (G.Mill.anyAffordable()) return { txt: 'Kaufe Hämmer und Tempo – mehr Schläge bringen mehr Erz' };
-        return { txt: 'Tippe unten auf »Zum Hof« und bring das Erz weg' };
+        if (G.Mill.anyAffordable()) return { txt: 'Kaufe Hämmer und Tempo – mehr Schläge bringen mehr ' + C.ITEMS[0] };
+        return { txt: 'Tippe unten auf »Zum Hof« und bring ' + G.mine().def.rawThe + ' weg' };
       }
-      if (G.rt.mill.blocked) return { txt: 'Das Lager ist voll – räum im Hof Erz weg' };
+      if (G.rt.mill.blocked) return { txt: 'Das Lager ist voll – räum im Hof ' + C.ITEMS[0] + ' weg' };
       return { txt: '' };
     }
     if (!S.shop.courier) {
@@ -511,14 +517,14 @@
     for (s = 2; s >= 0; s--) {
       if (L[s + 1] > 0) {
         if (s < 2 && S.mach[s + 1].built && S.mach[s + 1].input < C.STAGES[s + 1].need * 4 && !truckWaiting(s)) {
-          return { txt: C.ITEMS[s + 1] + ' in die ' + C.STAGES[s + 1].name + ' werfen', pos: M.inMark(s + 1) };
+          return { txt: 'Wirf ' + C.ITEMS[s + 1] + ' in: ' + C.STAGES[s + 1].name, pos: M.inMark(s + 1) };
         }
         if (W.bayActive(s)) return { txt: 'Belade den LKW mit ' + C.ITEMS[s + 1], pos: M.mark(s) };
       }
     }
     if (L[0] > 0) {
-      if (P.y < 400) return { txt: 'Trag das Erz über die Brücke – höchstens ' + lim + ' kg!', pos: { x: 320, y: 540 } };
-      return { txt: 'Wirf das Erz in den Schmelzofen', pos: M.inMark(0) };
+      if (P.y < 400) return { txt: 'Trag ' + G.mine().def.rawThe + ' über die Brücke – höchstens ' + lim + ' kg!', pos: { x: 320, y: 540 } };
+      return { txt: 'Wirf ' + G.mine().def.rawThe + ' in: ' + C.STAGES[0].name, pos: M.inMark(0) };
     }
     for (i = 0; i < W.pads.length; i++) {
       var p = W.pads[i];
@@ -530,7 +536,7 @@
         return { txt: 'Hol die ' + C.ITEMS[s + 1] + ' ab', pos: { x: pf.x + pf.w / 2, y: pf.y + pf.d / 2 } };
       }
     }
-    if (S.belt[0] === 0 && S.yard.stock > 0) return { txt: 'Hol Erz vom Lager – höchstens ' + lim + ' kg über die Brücke', pos: { x: M.chute.x, y: M.chute.y + 40 } };
+    if (S.belt[0] === 0 && S.yard.stock > 0) return { txt: 'Hol ' + C.ITEMS[0] + ' vom Lager – höchstens ' + lim + ' kg über die Brücke', pos: { x: M.chute.x, y: M.chute.y + 40 } };
     if (G.Mill.anyAffordable()) return { txt: 'Im Hammerwerk warten neue Ausbauten' };
     return { txt: '' };
   }
@@ -543,7 +549,7 @@
     S.stats.time += dt;
 
     if (S.view === 'yard') movePlayer(dt); else rt.pl.moving = false;
-    interact(dt);
+    if (!rt.offline) interact(dt);     // in Abwesenheit steht der Arbeiter still
     updMachines(dt);
     updTrucks(dt);
     for (i = 0; i < rt.helpers.length; i++) updHelper(rt.helpers[i], dt);

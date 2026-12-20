@@ -141,7 +141,7 @@
   Mill.upLevel = function (id) { return G.S.mill[id]; };
   Mill.upCost = function (up) {
     var l = G.S.mill[up.id];
-    return l < up.costs.length ? up.costs[l] : null;
+    return l < up.costs.length ? G.cost(up.costs[l]) : null;
   };
   Mill.buy = function (up) {
     var S = G.S, cost = Mill.upCost(up);

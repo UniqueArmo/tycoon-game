@@ -20,6 +20,17 @@ als App installieren – danach startet es im Vollbild und läuft auch offline.
 6. **Geld einsammeln** und auf die runden **Ausbau-Felder** stellen: stabile Brücke (30 kg),
    Förderbänder, schnellere Maschinen, neues Gelände, Helfer.
 
+## Ziele, Pausen und weitere Minen
+
+- **Ziele** (oben links): eine Kette von Aufgaben mit Geldbelohnung – antippen, sobald eines geschafft ist.
+  Jede Mine hat ihre eigene Zielkette.
+- **Abwesenheit:** Mit Förderbändern und Helfern arbeitet die Mine mit 10 % Leistung weiter, auch wenn das Spiel zu ist
+  (bis 2 Stunden, mit der „Nachtschicht“ aus dem Laden bis 8 Stunden).
+- **Nächste Mine:** Ist im Hof alles gebaut und ausgebaut, geht es über das Menü in die nächste Mine.
+  Auf die Erzmine folgt die Kristallmine (Kristalle → Edelsteine → Ringe → Kronen) mit eigener Landschaft.
+  Jede weitere Mine beginnt von vorn, kostet das Sechsfache und bringt das Vierfache; danach wiederholen sich
+  die Minen in tieferen Lagen (II, III, …).
+
 ## Was es zu kaufen gibt
 
 - 6 Ausbauten im Hammerwerk (21 Stufen)
@@ -62,5 +73,5 @@ Nach Änderungen an Modellen in `sw.js` die Cache-Nummer erhöhen.
 
 ### Test-Parameter (speichern nicht)
 
-`?fresh=1` neuer Spielstand · `?demo=yard|mid|late` Beispielstände · `?ff=600` 600 Sekunden mit Test-Bot
+`?fresh=1` neuer Spielstand · `?stars=1` Kristallmine · `?away=7200` Rückkehr nach 2 Stunden · `?demo=yard|mid|late` Beispielstände · `?ff=600` 600 Sekunden mit Test-Bot
 vorspulen · `?bot=1` Bot spielt · `?money=5000` · `?view=mill|world` · `?open=shop|menu` · `?dbg=1` Zustandsausgabe

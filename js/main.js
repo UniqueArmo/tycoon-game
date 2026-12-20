@@ -45,6 +45,30 @@
     window.requestAnimationFrame(tick);
   }
 
+  function offline(elapsed) {
+    var S = G.S, cap = G.CFG.OFFLINE_H[S.shop.night] * 3600, sec = Math.min(elapsed, cap), simT = Math.min(sec, 300);
+    var h = 1 / 15, t, e0 = S.stats.earned, eMid = null, cash0 = [S.bays[0].cash, S.bays[1].cash, S.bays[2].cash], gain = 0, i;
+    G.rt.silent = true; G.rt.offline = true;
+    for (t = 0; t < simT; t += h) {
+      if (eMid === null && t >= simT / 2) eMid = S.stats.earned;
+      G.Mill.update(h); G.World.update(h);
+    }
+    G.rt.silent = false; G.rt.offline = false;
+    // was in der Zwischenzeit auf den Kassen-Paletten gelandet ist, direkt gutschreiben
+    for (i = 0; i < 3; i++) {
+      var d = S.bays[i].cash - cash0[i];
+      if (d > 0) { S.bays[i].cash -= d; gain += d; }
+    }
+    if (sec > simT && eMid !== null) {
+      var extra = Math.floor((S.stats.earned - eMid) / (simT / 2) * (sec - simT) * G.CFG.OFFLINE_EFF);
+      S.stats.earned += extra;
+      gain += extra;
+    }
+    gain = Math.floor(gain);
+    S.money += gain;
+    return { sec: sec, capped: elapsed > cap, gain: gain, earned: S.stats.earned - e0 };
+  }
+
   G.setView = function (v) {
     var S = G.S;
     S.view = v;
@@ -142,6 +166,8 @@
     }
   }
 
+  G.botGoals = function () { var g = G.goalAt(G.S.goal); if (g.cur(G.S) >= g.need) { G.S.money += G.goalReward(g); G.S.goal++; } };
+
   G.dump = function () {
     var S = G.S;
     return JSON.stringify({
@@ -149,7 +175,7 @@
       mill: S.mill, bridge: S.bridgeLvl, areas: S.areas, mach: S.mach, belt: S.belt, helpers: S.helpers,
       bays: S.bays.map(function (b) { return { n: b.n, cash: b.cash, rem: b.remaining, angry: b.angry }; }),
       shop: S.shop, load: S.player.load, pos: [Math.round(S.player.x), Math.round(S.player.y)],
-      stats: S.stats, pads: S.pads
+      stats: S.stats, pads: S.pads, goal: S.goal, stars: S.stars, prog: G.World.progress(), doneAt: G.rt.doneAt || 0
     });
   };
 
@@ -160,11 +186,14 @@
     canvas = document.getElementById('game');
     overlay = document.getElementById('overlay');
     octx = overlay.getContext('2d');
-    if (!G.R3.init(canvas)) document.getElementById('nogl').hidden = false;
 
-    var testing = params.has('fresh') || params.has('ff') || params.has('demo') || params.has('bot');
+    var testing = params.has('fresh') || params.has('ff') || params.has('demo') || params.has('bot') || params.has('stars');
     G.nosave = testing || params.has('money') || params.has('load') || params.has('px');
     G.S = testing ? G.newState() : G.load();
+    if (params.has('stars')) G.S.stars = parseInt(params.get('stars'), 10) || 0;
+    G.applyMine();
+    G.Models.recolor = G.mine().def.recolor || {};
+    if (!G.R3.init(canvas)) document.getElementById('nogl').hidden = false;
     if (params.has('demo')) demo(params.get('demo'));
     if (params.has('money')) G.S.money = parseInt(params.get('money'), 10) || 0;
     if (params.has('load')) G.S.player.load = [parseInt(params.get('load'), 10) || 0, 0, 0, 0];
@@ -183,11 +212,20 @@
       var sec = parseFloat(params.get('ff')) || 0, h = 1 / 30;
       G.rt.silent = true;
       G.input.bot = true;
-      for (var t = 0; t < sec; t += h) { G.bot(h); G.Mill.update(h); G.World.update(h); }
+      for (var t = 0; t < sec; t += h) {
+        G.bot(h); G.botGoals(); G.Mill.update(h); G.World.update(h);
+        if (!G.rt.doneAt && (t % 5) < h) { var pg = G.World.progress(); if (pg[0] >= pg[1]) G.rt.doneAt = Math.round(t); }
+      }
       G.rt.silent = false;
       G.input.bot = params.get('bot') === '1';
       G.input.dx = 0; G.input.dy = 0;
     } else if (params.get('bot') === '1') G.input.bot = true;
+    // Abwesenheit nachholen: kurz echt weiterrechnen, den Rest aus dem gemessenen Ertrag hochrechnen
+    var gone = params.has('away') ? parseFloat(params.get('away')) || 0 : ((testing || !G.S.last) ? 0 : (Date.now() - G.S.last) / 1000);
+    if (gone > 90) {
+      var res = offline(gone);
+      if (res.gain > 0) G.UI.showAway(res);
+    }
     if (params.has('view')) G.S.view = params.get('view');
     if (params.has('open')) { var ob = document.getElementById(params.get('open') === 'menu' ? 'btnMenu' : 'btnShop'); if (ob) ob.click(); }
     if (params.has('dbg') || params.has('ff')) {

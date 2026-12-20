@@ -28,12 +28,11 @@
   // ---------- Gelände ----------
   function ground() {
     var nc = { noCast: true }, i, x;
-    var sand = R.groundTex(COL.plat, '#f9e8c2', '#e6cb98', 11), rough = R.groundTex(COL.rough, '#ecd2a4', '#d6b480', 12);
-    var mesa = R.groundTex(COL.mesa, '#e0b57a', '#c08f56', 13);
+    var sand = R.sand(COL.plat, 11), rough = R.sand(COL.rough, 12), mesa = R.sand(COL.mesa, 13);
     R.texBox(scene, 5000, 120, 1600, sand, 420, 700, -60, -400);          // Nordplateau (z -1200..400)
     R.texBox(scene, 5000, 120, 1700, sand, 420, 700, -60, 1378);          // Südplateau (z 528..2228)
     R.box(scene, 5000, 70, 2, COL.cliff, 700, -35, 401, nc);              // Felswand (hinter den Felsmodellen)
-    R.box(scene, 5000, 6, 140, '#2f9fb3', 700, -62.4, 464, nc);           // Flussbett
+    R.box(scene, 5000, 6, 140, R.tone(COL.water, 0.8), 700, -62.4, 464, nc);           // Flussbett
     // Wasser: zwei gegeneinander laufende Wellenschichten, Schaum an den Ufern
     o.water = [waterTex(1), waterTex(2)];
     for (i = 0; i < 2; i++) {
@@ -54,11 +53,11 @@
     Mo.instances(scene, 'cliff_a', ca.concat(ma));
     Mo.instances(scene, 'cliff_b', cb.concat(mb));
 
-    R.texBox(scene, 5000, 1.2, 114, R.groundTex(COL.road, '#979089', '#827c76', 14), 300, 700, 0.1, 995);   // Straße
+    R.texBox(scene, 5000, 1.2, 114, R.groundTex(COL.road, R.tone(COL.road, 1.08), R.tone(COL.road, 0.93), 14), 300, 700, 0.1, 995);   // Straße
     for (i = -8; i < 40; i++) R.box(scene, 30, 0.5, 4, COL.roadL, i * 64, 0.75, 1003, { noCast: true, noRecv: true });
     R.box(scene, 5000, 0.5, 2.6, COL.roadL, 700, 0.75, 943, { noCast: true, noRecv: true });
     R.box(scene, 5000, 0.5, 2.6, COL.roadL, 700, 0.75, 1047, { noCast: true, noRecv: true });
-    R.box(scene, 5000, 2.4, 4.5, '#d9c7a6', 700, 0.6, 936.5, nc);         // Bordstein
+    R.box(scene, 5000, 2.4, 4.5, R.tone(COL.plat, 0.9), 700, 0.6, 936.5, nc);         // Bordstein
     R.texBox(scene, 700, 1, 346, rough, 420, -320, 0.1, 227);
     R.texBox(scene, 700, 1, 410, rough, 420, -320, 0.1, 733);
     R.texBox(scene, 3000, 1, 346, rough, 420, 2110, 0.1, 227);
@@ -79,7 +78,7 @@
     var ct = R.canvasTex(256, 128), c = ct.ctx, rnd = G.rng(70 + seed), i;
     if (seed === 1) {
       var g = c.createLinearGradient(0, 0, 0, 128);
-      g.addColorStop(0, '#3aa9bb'); g.addColorStop(0.5, '#49bccb'); g.addColorStop(1, '#3aa9bb');
+      g.addColorStop(0, R.tone(COL.water, 0.9)); g.addColorStop(0.5, R.tone(COL.water, 1.08)); g.addColorStop(1, R.tone(COL.water, 0.9));
       c.fillStyle = g; c.fillRect(0, 0, 256, 128);
       // Schaum an beiden Ufern
       c.fillStyle = 'rgba(255,255,255,.8)';
@@ -106,7 +105,7 @@
   function yard() {
     var Y = M.yard, cx = Y.x + Y.w / 2, cz = Y.y + Y.d / 2, i;
     R.box(scene, Y.w + 12, 3, Y.d + 12, COL.yardB, cx, 0.2, cz, { noCast: true });
-    R.texBox(scene, Y.w, 3, Y.d, R.groundTex(COL.yard, '#e3c690', '#cba86f', 15), 300, cx, 0.6, cz);
+    R.texBox(scene, Y.w, 3, Y.d, R.sand(COL.yard, 15), 300, cx, 0.6, cz);
     var rnd = G.rng(4242), list = [];
     for (i = 0; i < M.pile.length; i++) {
       var p = M.pile[i], sc = 1.05 + rnd() * 0.45;
@@ -344,10 +343,11 @@
   }
 
   function decor() {
-    var lists = { cactus_a: [], cactus_b: [], rock_a: [], rock_b: [], rock_c: [] }, i, d;
+    var lists = { cactus_a: [], cactus_b: [], rock_a: [], rock_b: [], rock_c: [] }, swap = G.mine().def.decor || {}, i, d;
     for (i = 0; i < M.decor.length; i++) {
       d = M.decor[i];
       var name = d.t === 'cactus' ? (d.v === 3 ? 'cactus_b' : 'cactus_a') : ['rock_a', 'rock_b', 'rock_c', 'rock_a'][d.v];
+      if (swap[name]) { name = swap[name]; if (!lists[name]) lists[name] = []; }
       // Deko, die auf dem Tafelberg steht, wird angehoben
       lists[name].push({ x: d.x, y: d.y < 26 ? 46 : 0, z: d.y, s: d.s * (d.t === 'cactus' ? 0.95 : 1.05), ry: d.x * 1.7 + d.y });
     }
@@ -356,8 +356,12 @@
 
   // ---------- Start ----------
   W3.init = function () {
+    // Farben und Maschinen-Anstrich der laufenden Mine
+    var pal = G.pal(), k;
+    for (k in pal) COL[k] = pal[k];
+    if (G.mine().def.mach) THEME = G.mine().def.mach;
     scene = new T.Scene();
-    scene.background = new T.Color('#e9cc98');
+    scene.background = new T.Color(COL.sky);
     cam = R.makeCam();
     sun = R.makeLights(scene);
     ground(); yard(); millBuilding();

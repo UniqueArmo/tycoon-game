@@ -11,6 +11,23 @@
     return u8;
   }
 
+  // Farben eines Modells nach Regeln verschieben (für das Aussehen der jeweiligen Mine)
+  Mo.recolor = {};
+  function recolor(c, rules) {
+    var col = new T.Color(), hsl = { h: 0, s: 0, l: 0 }, i, k;
+    for (i = 0; i < c.length; i += 3) {
+      col.setRGB(c[i] / 255, c[i + 1] / 255, c[i + 2] / 255);
+      col.getHSL(hsl);
+      for (k = 0; k < rules.length; k++) {
+        var r = rules[k], deg = hsl.h * 360;
+        if (r.from && (deg < r.from[0] || deg > r.from[1] || hsl.s < (r.minS || 0))) continue;
+        col.setHSL(((hsl.h + r.h / 360) % 1 + 1) % 1, Math.min(1, hsl.s * (r.s || 1)), Math.min(1, hsl.l * (r.l || 1)));
+        c[i] = Math.round(col.r * 255); c[i + 1] = Math.round(col.g * 255); c[i + 2] = Math.round(col.b * 255);
+        break;
+      }
+    }
+  }
+
   Mo.has = function (name) { return !!(G.MODELDATA && G.MODELDATA[name]); };
   Mo.meta = function (name) { return (G.MODELDATA[name] && G.MODELDATA[name].meta) || {}; };
 
@@ -23,7 +40,9 @@
     var g = new T.BufferGeometry();
     g.setAttribute('position', new T.BufferAttribute(pos, 3));
     g.setAttribute('normal', new T.BufferAttribute(new Int8Array(bytes(d.nrm).buffer), 3, true));
-    g.setAttribute('color', new T.BufferAttribute(bytes(d.c), 3, true));
+    var cb = bytes(d.c);
+    if (Mo.recolor[name]) recolor(cb, Mo.recolor[name]);
+    g.setAttribute('color', new T.BufferAttribute(cb, 3, true));
     var ib = bytes(d.i).buffer;
     g.setIndex(new T.BufferAttribute(d.i32 ? new Uint32Array(ib) : new Uint16Array(ib), 1));
     g.computeBoundingSphere();

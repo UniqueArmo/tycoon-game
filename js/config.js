@@ -53,6 +53,78 @@
   };
 
   // ---------- Hammerwerk-Ausbauten (Karten) ----------
+  // Abwesenheit: so viele Stunden arbeitet die Mine höchstens weiter (Laden: Nachtschicht)
+  C.OFFLINE_H = [2, 4, 6, 8];
+  // ... und mit diesem Anteil der normalen Leistung (sonst wäre Wegbleiben lohnender als Spielen)
+  C.OFFLINE_EFF = 0.1;
+  // Kostenkurve: Käufe bis 300 kosten wie angegeben, teurere werden zunehmend gestreckt (längere Mine)
+  C.STRETCH = 1500;
+  // Jede weitere Mine: Kosten ×6, Warenpreise ×4 – sie dauert also länger als die vorige
+  C.MINE_COST = 6;
+  C.MINE_PRICE = 4;
+
+  // ---------- Minen ----------
+  // Reihenfolge der Minen; nach der letzten geht es mit der ersten in tieferer Lage weiter (II, III, ...).
+  G.PAL = {
+    plat: '#efd5a2', rough: '#e2c08c', cliff: '#bb8450', water: '#41b3c2', yard: '#d9b780', yardB: '#b8905c',
+    road: '#8c8580', roadL: '#efe6d2', mesa: '#d2a366', mesaF: '#ad7743', sky: '#e9cc98'
+  };
+  var SLATE = [{ h: 205, s: 0.42, l: 0.97 }], VEIN = [{ from: [8, 48], minS: 0.5, h: 268 }];
+  G.MINES = [
+    {
+      id: 'erz', name: 'Erzmine', items: ['Erz', 'Barren', 'Zahnräder', 'Motoren'], rawThe: 'das Erz',
+      machines: ['Schmelzofen', 'Zahnradpresse', 'Motorenwerk'], models: ['ore', 'ingot', 'gear', 'motor']
+    },
+    {
+      id: 'kristall', name: 'Kristallmine', items: ['Kristalle', 'Edelsteine', 'Ringe', 'Kronen'], rawThe: 'die Kristalle',
+      machines: ['Schleiferei', 'Goldschmiede', 'Kronenwerkstatt'], models: ['crystal', 'gem', 'ring', 'crown'], icons: 1,
+      pal: {
+        plat: '#d9dcef', rough: '#c3c7df', cliff: '#7f87a8', water: '#3fd3c6', yard: '#bcc1dc', yardB: '#8d93b5',
+        mesa: '#b1b6d3', mesaF: '#8a90b0', sky: '#cdd1e8'
+      },
+      // Umfärben der Blender-Modelle: Farbton verschieben (h in Grad), Sättigung/Helligkeit anpassen
+      recolor: {
+        kiln: [{ from: [0, 45], h: 252, s: 0.85 }], press: [{ from: [185, 235], h: -38 }], engine: [{ from: [95, 175], h: -92 }],
+        cliff_a: SLATE, cliff_b: SLATE, rock_a: SLATE, rock_b: SLATE, rock_c: SLATE, pebbles: SLATE, grass: [{ h: 125, s: 0.55 }],
+        boulder0: VEIN, boulder1: VEIN, boulder2: VEIN, boulder3: VEIN, mill_feeder: VEIN
+      },
+      decor: { cactus_a: 'crystal_a', cactus_b: 'crystal_b' },
+      mach: [
+        { top: '#8b78d0', dark: '#4b3a8a', lamp: '#e0b0ff' },
+        { top: '#7fb9bf', dark: '#2f6f78', lamp: '#8bfff0' },
+        { top: '#c9a94e', dark: '#8a6a1c', lamp: '#ffe27a' }
+      ]
+    }
+  ];
+  var ROMAN = ['', ' II', ' III', ' IV', ' V', ' VI', ' VII', ' VIII', ' IX', ' X'], mineCache = null;
+  G.mineAt = function (k) {
+    var def = G.MINES[k % G.MINES.length], round = Math.floor(k / G.MINES.length);
+    return { k: k, def: def, name: def.name + (round < ROMAN.length ? ROMAN[round] : ' ' + (round + 1)), cost: Math.pow(C.MINE_COST, k), price: Math.pow(C.MINE_PRICE, k) };
+  };
+  G.mine = function () {
+    var k = G.S ? G.S.stars : 0;
+    if (!mineCache || mineCache.k !== k) mineCache = G.mineAt(k);
+    return mineCache;
+  };
+  G.pal = function () {
+    var out = {}, k, own = G.mine().def.pal || {};
+    for (k in G.PAL) out[k] = own[k] || G.PAL[k];
+    return out;
+  };
+  // Namen der laufenden Mine in die Spielregeln eintragen (vor dem Aufbau der Welt aufrufen)
+  G.applyMine = function () {
+    var def = G.mine().def;
+    C.ITEMS = def.items;
+    for (var i = 0; i < 3; i++) C.STAGES[i].name = def.machines[i];
+  };
+  // tatsächlicher Preis eines Kaufs: Grundpreis, gestreckt und mit dem Faktor der Mine, auf zwei Stellen gerundet
+  G.cost = function (base, plain) {
+    if (base === null || base === undefined) return null;
+    var c = base * (plain ? 1 : Math.pow(1 + Math.max(0, base - 300) / C.STRETCH, 0.75)) * G.mine().cost;
+    var mag = Math.pow(10, Math.max(1, Math.floor(Math.log(c) / Math.LN10 + 1e-9) - 1));
+    return Math.round(c / mag) * mag;
+  };
+
   G.MILLUP = [
     {
       id: 'hammers', name: 'Hammer +', costs: [100, 100, 250, 600],
@@ -67,8 +139,8 @@
       info: function (l) { return 'Stärke ' + (l + 1); }
     },
     {
-      id: 'grade', name: 'Erzgehalt', costs: [500, 2500],
-      info: function (l) { return (2 + l) + ' Erz/Schlag'; }
+      id: 'grade', name: 'Ausbeute', costs: [500, 2500],
+      info: function (l) { return (2 + l) + ' kg/Schlag'; }
     },
     {
       id: 'density', name: 'Mehr Brocken', costs: [600, 3000],
@@ -114,6 +186,10 @@
       info: function (l) { return l ? 'Einnahmen kommen automatisch' : 'Geld selbst einsammeln'; }
     },
     {
+      id: 'night', icon: '🌙', name: 'Nachtschicht', costs: [3000, 12000, 40000],
+      info: function (l) { return 'Ertrag in Abwesenheit bis ' + C.OFFLINE_H[l] + ' Std.'; }
+    },
+    {
       id: 'brand', icon: '📣', name: 'Werbung', inf: true,
       cost: function (l) { return Math.round(15000 * Math.pow(1.5, l) / 500) * 500; },
       info: function (l) { return 'Zusätzlich +' + (l * 5) + ' % auf alle Preise'; }
@@ -132,8 +208,8 @@
   // Preis der nächsten Stufe eines Laden-Artikels (null = ausgebaut)
   G.shopCost = function (it) {
     var l = G.S.shop[it.id];
-    if (it.inf) return it.cost(l);
-    return l < it.costs.length ? it.costs[l] : null;
+    if (it.inf) return G.cost(it.cost(l), true);
+    return l < it.costs.length ? G.cost(it.costs[l]) : null;
   };
 
   G.HATS = [
@@ -243,11 +319,68 @@
     }
   })();
 
+  // ---------- Ziele ----------
+  // Werden der Reihe nach abgearbeitet; cur(S) liefert den Fortschritt, r die Belohnung.
+  // Jede Mine hat ihre eigene Zielkette: gezählt wird ab dem Start der laufenden Mine (S.base).
+  function shopLevels(S) { var n = 0; for (var k in S.shop) if (k !== 'night') n += S.shop[k]; return n; }
+  function crushed(S) { return S.stats.crushed - S.base.crushed; }
+  function sold(i) { return function (S) { return S.stats.sold[i] - S.base.sold[i]; }; }
+  function trucks(S) { return S.stats.trucks - S.base.trucks; }
+  function earned(S) { return S.stats.earned - S.base.earned; }
+  G.GOALS = [
+    { t: 'Kaufe einen dritten Hammer', need: 1, r: 50, cur: function (S) { return S.mill.hammers; } },
+    { t: 'Erhöhe das Tempo im Hammerwerk', need: 1, r: 50, cur: function (S) { return S.mill.speed; } },
+    { t: function (m) { return 'Zerschlage 200 kg ' + m.items[0]; }, need: 200, r: 100, cur: crushed },
+    { t: function (m) { return 'Verkaufe 30 ' + m.items[1]; }, need: 30, r: 100, cur: sold(0) },
+    { t: 'Baue die Brücke aus', need: 1, r: 150, cur: function (S) { return S.bridgeLvl; } },
+    { t: 'Belade 3 LKW', need: 3, r: 200, cur: trucks },
+    { t: 'Baue das erste Förderband', need: 1, r: 200, cur: function (S) { return S.belt[0]; } },
+    { t: 'Kaufe etwas im Laden', need: 1, r: 150, cur: shopLevels },
+    { t: function (m) { return 'Verkaufe 300 ' + m.items[1]; }, need: 300, r: 300, cur: sold(0) },
+    { t: 'Erschließe neues Gelände', need: 2, r: 400, cur: function (S) { return S.areas; } },
+    { t: function (m) { return 'Baue: ' + m.machines[1]; }, need: 1, r: 500, cur: function (S) { return S.mach[1].built ? 1 : 0; } },
+    { t: function (m) { return 'Verkaufe 100 ' + m.items[2]; }, need: 100, r: 600, cur: sold(1) },
+    { t: 'Stelle einen Helfer ein', need: 1, r: 500, cur: function (S) { return S.helpers; } },
+    { t: 'Betreibe 5 Hämmer', need: 3, r: 600, cur: function (S) { return S.mill.hammers; } },
+    { t: 'Belade 25 LKW', need: 25, r: 800, cur: trucks },
+    { earn: 25000, r: 1000 },
+    { t: 'Erschließe das dritte Gelände', need: 3, r: 1500, cur: function (S) { return S.areas; } },
+    { t: function (m) { return 'Baue: ' + m.machines[2]; }, need: 1, r: 2500, cur: function (S) { return S.mach[2].built ? 1 : 0; } },
+    { t: function (m) { return 'Verkaufe 100 ' + m.items[3]; }, need: 100, r: 3000, cur: sold(2) },
+    { t: 'Stelle 4 Helfer ein', need: 4, r: 3000, cur: function (S) { return S.helpers; } },
+    { t: 'Kaufe den Geldboten', need: 1, r: 2000, cur: function (S) { return S.shop.courier; } },
+    { t: 'Bringe alle Förderbänder auf Stufe 4', need: 4, r: 5000, cur: function (S) { return Math.min(S.belt[0], S.belt[1], S.belt[2]); } },
+    { earn: 250000, r: 8000 },
+    { t: function (m) { return 'Verkaufe 1.000 ' + m.items[3]; }, need: 1000, r: 15000, cur: sold(2) },
+    { t: 'Baue den Hof fertig aus – dann wartet die nächste Mine', need: -1, r: 20000, cur: function () { return G.World.progress()[0]; } }
+  ];
+  // Liefert das Ziel fertig für die laufende Mine: Einnahme-Ziele wachsen mit den Warenpreisen,
+  // Belohnungen mit den Kosten. Nach der Liste geht es endlos mit Einnahme-Zielen weiter.
+  G.goalAt = function (i) {
+    var m = G.mine(), n = G.GOALS.length, g, need;
+    if (i < n) {
+      g = G.GOALS[i];
+      need = g.earn ? g.earn * m.price : (g.need < 0 ? G.World.progress()[1] : g.need);
+      return {
+        t: g.earn ? 'Nimm ' + G.fmtShort(need) + ' ein' : (typeof g.t === 'function' ? g.t(m.def) : g.t),
+        need: need, r: Math.round(g.r * m.cost), cur: g.earn ? earned : g.cur
+      };
+    }
+    need = 500000 * Math.pow(2, i - n);
+    return { t: 'Nimm ' + G.fmtShort(need * m.price) + ' ein', need: need * m.price, r: Math.round(need * 0.04 * m.cost), cur: earned };
+  };
+  G.goalText = function (g) { return g.t; };
+  G.goalReward = function (g) { return g.r; };
+
   // ---------- Spielstand ----------
   G.newState = function () {
     return {
       v: 1,
       money: C.START_MONEY,
+      goal: 0,          // Nummer des aktuellen Ziels
+      stars: 0,         // erschlossene Minen (Dauerbonus)
+      base: { crushed: 0, sold: [0, 0, 0], trucks: 0, earned: 0 },   // Zählerstände beim Start der laufenden Mine
+      last: 0,          // Zeitpunkt des letzten Speicherns
       view: 'mill',
       seenYard: false,
       mill: { hammers: 0, speed: 0, power: 0, grade: 0, density: 0, yard: 0 },
@@ -267,7 +400,7 @@
         { n: 0, cash: 0, order: 0, remaining: null, patience: 0, patienceMax: 1, angry: false },
         { n: 0, cash: 0, order: 0, remaining: null, patience: 0, patienceMax: 1, angry: false }
       ],
-      shop: { shoes: 0, pack: 0, hands: 0, price: 0, tip: 0, patience: 0, courier: 0, brand: 0, hcap: 0, hspeed: 0 },
+      shop: { shoes: 0, pack: 0, hands: 0, price: 0, tip: 0, patience: 0, courier: 0, night: 0, brand: 0, hcap: 0, hspeed: 0 },
       hats: { owned: ['y'], cur: 'y' },
       player: { x: 320, y: 368, load: [0, 0, 0, 0] },
       stats: { crushed: 0, scrap: 0, lost: 0, sold: [0, 0, 0], earned: 0, trucks: 0, time: 0 },
@@ -313,7 +446,10 @@
     return S;
   };
 
+  // Teststände (G.nosave) überschreiben nie den echten Spielstand
   G.save = function () {
+    if (G.nosave) return;
+    G.S.last = Date.now();
     try { window.localStorage.setItem(C.SAVE_KEY, JSON.stringify(G.S)); } catch (e) { /* ignorieren */ }
   };
 

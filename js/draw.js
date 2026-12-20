@@ -102,7 +102,35 @@
     ctx.fillStyle = '#fff0a6';
     ctx.beginPath(); ctx.ellipse(x - r * 0.2, y - r * 0.15, r * 0.45, r * 0.28, 0, 0, Math.PI * 2); ctx.fill();
   };
+  // Waren der Kristallmine
+  function tri(ctx, a, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(a[2], a[3]); ctx.lineTo(a[4], a[5]); ctx.closePath(); ctx.fill(); }
+  D.crystal = function (ctx, x, y) {
+    tri(ctx, [x - 7, y + 5, x - 3.5, y - 6, x - 0.5, y + 5], '#b44fd0');
+    tri(ctx, [x - 2, y + 5, x + 2.5, y - 8.5, x + 6, y + 5], '#e27af0');
+    tri(ctx, [x + 2.5, y - 8.5, x + 6, y + 5, x + 3.4, y + 5], '#a03fc0');
+    tri(ctx, [x + 3, y + 5, x + 6.5, y - 2.5, x + 8.5, y + 5], '#57d7ea');
+  };
+  D.gem = function (ctx, x, y) {
+    ctx.fillStyle = '#2aa9c4'; ctx.beginPath(); ctx.moveTo(x - 7, y - 2); ctx.lineTo(x, y + 6.5); ctx.lineTo(x + 7, y - 2); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#6fe3f2'; ctx.beginPath(); ctx.moveTo(x - 7, y - 2); ctx.lineTo(x - 4, y - 6); ctx.lineTo(x + 4, y - 6); ctx.lineTo(x + 7, y - 2); ctx.closePath(); ctx.fill();
+    tri(ctx, [x - 2.5, y - 2, x, y - 6, x + 2.5, y - 2], '#c9f7fc');
+  };
+  D.ring = function (ctx, x, y) {
+    ctx.strokeStyle = '#e8ae2c'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(x, y + 1.5, 5, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = '#fff0a6'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y + 1.5, 5, 3.6, 4.9); ctx.stroke();
+    ctx.fillStyle = '#e27af0'; ctx.beginPath(); ctx.moveTo(x - 3, y - 4.5); ctx.lineTo(x, y - 8); ctx.lineTo(x + 3, y - 4.5); ctx.lineTo(x, y - 2.2); ctx.closePath(); ctx.fill();
+  };
+  D.crown = function (ctx, x, y) {
+    ctx.fillStyle = '#e8ae2c';
+    ctx.beginPath(); ctx.moveTo(x - 7.5, y + 5); ctx.lineTo(x - 7.5, y - 5); ctx.lineTo(x - 3.6, y - 0.5); ctx.lineTo(x, y - 7); ctx.lineTo(x + 3.6, y - 0.5);
+    ctx.lineTo(x + 7.5, y - 5); ctx.lineTo(x + 7.5, y + 5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#b97f14'; ctx.fillRect(x - 7.5, y + 2.4, 15, 2.6);
+    ctx.fillStyle = '#e2453a'; ctx.beginPath(); ctx.arc(x, y + 0.4, 1.7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#57d7ea'; ctx.beginPath(); ctx.arc(x - 4.6, y + 0.9, 1.1, 0, Math.PI * 2); ctx.arc(x + 4.6, y + 0.9, 1.1, 0, Math.PI * 2); ctx.fill();
+  };
+  var ALT = [D.crystal, D.gem, D.ring, D.crown];
   D.item = function (ctx, type, x, y, v) {
+    if (type < 4 && G.mine().def.icons) { ALT[type](ctx, x, y); return; }
     if (type === 0) D.ore(ctx, x, y, v || 0, 1);
     else if (type === 1) D.ingot(ctx, x, y);
     else if (type === 2) D.gear(ctx, x, y);

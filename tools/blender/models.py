@@ -120,6 +120,62 @@ def build_items():
             col=lambda f: gold_d if (f.normal.z > 0.5 and f.calc_center_median().length < 3.3) else gold, seg=14)
 
 
+def prism6(m, r, h, loc, col, tip, rot=(0, 0, 0), seg=6):
+    """Sechskant-Kristall mit Spitze; col = Schaft, tip = Spitze."""
+    c, t = hexc(col), hexc(tip)
+    z_tip = loc[2] + h * 0.62
+    m.add(p_lathe([(r * 0.8, 0), (r, h * 0.12), (r, h * 0.7), (0, h)], seg), lambda f: t if f.calc_center_median().z > z_tip else c,
+          xf(loc, rot), flat=True)
+
+
+def build_crystal_items():
+    """Waren der Kristallmine: Rohkristall, Edelstein, Ring, Krone."""
+    m = model('crystal', ground=False, ao=0.3, grad=0.2)
+    m.rock(0.62, (0, 0, -0.5), '#7d86a0', seed=12, subdiv=1, rough=0.3, squash=(1.3, 1.2, 0.6))
+    prism6(m, 0.34, 1.7, (0.05, 0, -0.55), '#c64fd8', '#f0a8f6')
+    prism6(m, 0.26, 1.25, (-0.42, 0.1, -0.5), '#a63fc6', '#e58af0', rot=(0, -28, 0))
+    prism6(m, 0.24, 1.15, (0.45, -0.08, -0.5), '#3fc2dc', '#a8f0f8', rot=(0, 26, 20))
+    prism6(m, 0.2, 0.9, (0.05, -0.42, -0.45), '#c64fd8', '#f0a8f6', rot=(30, 0, 0))
+
+    m = model('gem', ground=False, ao=0.25, grad=0.15)
+    lite, mid, deep = hexc('#c9f7fc'), hexc('#5fdcee'), hexc('#2aa9c4')
+    m.add(p_lathe([(0, -2.5), (4.8, 0.5), (3.1, 2.5), (0, 2.5)], 8),
+          lambda f: lite if f.normal.z > 0.9 else (deep if f.normal.z < 0 else mid), flat=True)
+
+    m = model('ring', ground=False, ao=0.4, grad=0.1)
+    m.add(p_lathe([(3.3, -1.5), (5.4, -1.5), (5.9, -0.8), (5.9, 0.8), (5.4, 1.5), (3.3, 1.5), (3.3, -1.5)], 14, cap0=False, cap1=False), '#f0c24b')
+    m.cyl(1.9, 1.2, (4.6, 0, 1.3), '#d9a531', seg=8)
+    m.add(p_lathe([(1.5, 0), (2.1, 0.9), (0, 2.2)], 6), '#e27af0', xf((4.6, 0, 2.3)), flat=True)
+
+    m = model('crown', ground=False, ao=0.45, grad=0.1)
+    m.lathe([(0, -3.6), (5.0, -3.6), (5.4, -3.0), (5.4, -1.4), (5.0, -0.8), (0, -0.8)], col='#f0c24b', seg=12)
+    m.cyl(5.6, 0.9, (0, 0, -3.0), '#d9a531', seg=12)
+    m.sphere(1.0, (0, 0, -0.9), '#c93a4f', scale=(3.8, 3.8, 2.2), seg=10, rings=6)
+    for i in range(5):
+        a = math.radians(i * 72 + 18)
+        x, y = math.cos(a) * 4.2, math.sin(a) * 4.2
+        m.add(p_lathe([(1.5, 0), (0.5, 2.6), (0, 3.2)], 4), '#f0c24b', xf((x, y, -0.9)), flat=True)
+        m.sphere(0.75, (x, y, 2.6), '#57d7ea' if i % 2 else '#e2453a', seg=6, rings=4)
+
+
+def build_crystal_decor():
+    """Kristallgruppen als Landschaft der Kristallmine (statt Kakteen)."""
+    rock = top_light('#8088a8', '#a3abc8', '#646c8c')
+    m = model('crystal_a', ao=0.35, grad=0.25)
+    m.rock(9, (0, 0, 2.5), rock, seed=81, subdiv=2, rough=0.3, squash=(1.3, 1.1, 0.5))
+    prism6(m, 4.6, 36, (0, 0, 1), '#b44fd0', '#f0a8f6')
+    prism6(m, 3.4, 24, (-6, 2, 1), '#9a3fc0', '#e58af0', rot=(0, -24, 0))
+    prism6(m, 3.2, 21, (6.5, -1, 1), '#3fb8d8', '#a8f0f8', rot=(0, 24, 10))
+    prism6(m, 2.4, 14, (1, -6, 1), '#b44fd0', '#f0a8f6', rot=(32, 0, 0))
+    prism6(m, 2.2, 12, (-2, 6.5, 1), '#3fb8d8', '#a8f0f8', rot=(-30, 0, 0))
+
+    m = model('crystal_b', ao=0.35, grad=0.25)
+    m.rock(6.5, (0, 0, 1.6), rock, seed=82, subdiv=1, rough=0.3, squash=(1.3, 1.1, 0.5))
+    prism6(m, 3.0, 16, (0, 0, 0.5), '#3fb8d8', '#a8f0f8', rot=(0, 8, 0))
+    prism6(m, 2.2, 11, (-4.5, 1, 0.5), '#57c9a8', '#b8f5e0', rot=(0, -30, 0))
+    prism6(m, 2.0, 9.5, (4.5, -1.5, 0.5), '#b44fd0', '#f0a8f6', rot=(10, 30, 0))
+
+
 # =========================================================================== Figuren
 
 PIV = {'head': (0, 0, 27.4), 'armL': (-10.9, 0, 24.6), 'armR': (10.9, 0, 24.6),
@@ -767,12 +823,14 @@ def build_props():
 
 def build_all():
     build_items()
+    build_crystal_items()
     build_people()
     build_truck()
     build_machines()
     build_mill_house()
     build_mill()
     build_nature()
+    build_crystal_decor()
     build_cliffs()
     build_bridges()
     build_props()

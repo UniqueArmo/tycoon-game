@@ -31,7 +31,28 @@
   // ---------- Aufbau ----------
   UI.init = function () {
     ['frame', 'moneyVal', 'hint', 'btnMill', 'btnYard', 'btnShop', 'btnSound', 'btnMenu', 'cards', 'stock', 'stockFill', 'stockTxt',
-      'shop', 'shopList', 'shopMoney', 'menu', 'stats', 'btnReset'].forEach(function (id) { el[id] = $(id); });
+      'shop', 'shopList', 'shopMoney', 'menu', 'stats', 'btnReset', 'goal', 'starsTop', 'away', 'awayTxt', 'awayGain', 'btnAway',
+      'mineTxt', 'mineBar', 'btnMine', 'starCnt'].forEach(function (id) { el[id] = $(id); });
+    el.goalTxt = el.goal.querySelector('.gt');
+    el.goalBar = el.goal.querySelector('.gb i');
+    el.goalNum = el.goal.querySelector('.gn');
+    el.goalRew = el.goal.querySelector('.gr b');
+    el.goal.addEventListener('click', claimGoal);
+    el.btnAway.addEventListener('click', function () { G.audio.unlock(); G.audio.play('cash'); close('away'); });
+    var mineT = null;
+    el.btnMine.addEventListener('click', function () {
+      G.audio.unlock();
+      var pr = G.World.progress();
+      if (pr[0] < pr[1]) { G.audio.play('deny'); return; }
+      if (!el.btnMine.classList.contains('arm')) {
+        el.btnMine.classList.add('arm');
+        el.btnMine.textContent = 'Sicher? Alles beginnt neu – nochmal tippen';
+        mineT = setTimeout(fillMine, 3500);
+        return;
+      }
+      clearTimeout(mineT);
+      newMine();
+    });
     el.millBadge = el.btnMill.querySelector('.badge');
     el.shopBadge = el.btnShop.querySelector('.badge');
 
@@ -82,7 +103,7 @@
     el.btnYard.addEventListener('click', function () { G.audio.unlock(); G.audio.play('tap'); G.setView('yard'); });
     el.btnMill.addEventListener('click', function () { G.audio.unlock(); G.audio.play('tap'); G.setView('mill'); });
     el.btnShop.addEventListener('click', function () { G.audio.unlock(); open('shop'); });
-    el.btnMenu.addEventListener('click', function () { G.audio.unlock(); fillStats(); open('menu'); });
+    el.btnMenu.addEventListener('click', function () { G.audio.unlock(); fillStats(); fillMine(); open('menu'); });
     el.btnSound.addEventListener('click', function () {
       G.audio.unlock();
       G.S.sound = !G.S.sound;
@@ -146,18 +167,67 @@
     return false;
   }
 
+  // ---------- Ziele ----------
+  function claimGoal() {
+    var S = G.S, g = G.goalAt(S.goal);
+    G.audio.unlock();
+    if (g.cur(S) < g.need) { G.audio.play('tap'); return; }
+    S.money += G.goalReward(g);
+    S.goal++;
+    G.audio.play('cash');
+    G.save();
+  }
+
+  // ---------- Neue Mine (Neustart mit Dauerbonus) ----------
+  function fillMine() {
+    var S = G.S, pr = G.World.progress(), ok = pr[0] >= pr[1], next = G.mineAt(S.stars + 1);
+    el.starCnt.textContent = '– ' + G.mine().name;
+    el.mineTxt.textContent = 'Ist im Hof alles gebaut und ausgebaut (' + pr[0] + ' von ' + pr[1] + '), geht es weiter in die nächste Mine: ' +
+      next.name + ' mit ' + next.def.items.join(', ') + '. Dort beginnt alles neu – die Waren bringen ×' + C.MINE_PRICE +
+      ', der Ausbau kostet ×' + C.MINE_COST + '. Helmfarben und Nachtschicht bleiben erhalten.';
+    el.mineBar.style.width = (pr[0] / pr[1] * 100) + '%';
+    el.btnMine.className = 'big' + (ok ? '' : ' no');
+    el.btnMine.textContent = ok ? 'Auf zur nächsten Mine: ' + next.name : 'Erst den Hof fertig ausbauen';
+  }
+  function newMine() {
+    var S = G.S, N = G.newState();
+    N.stars = S.stars + 1;
+    N.money = C.START_MONEY * G.mineAt(N.stars).cost;
+    N.base = { crushed: S.stats.crushed, sold: S.stats.sold.slice(), trucks: S.stats.trucks, earned: S.stats.earned };
+    N.stats = S.stats;
+    N.hats = S.hats;
+    N.sound = S.sound;
+    N.shop.night = S.shop.night;
+    N.seenYard = true;
+    G.S = N;
+    G.save();
+    G.nosave = true;           // der neue Stand ist gesichert; beim Neuladen nichts mehr überschreiben
+    window.location.reload();
+  }
+
+  // ---------- Rückkehr nach einer Pause ----------
+  UI.showAway = function (res) {
+    var m = Math.floor(res.sec / 60), h = Math.floor(m / 60);
+    el.awayTxt.textContent = 'Du warst ' + (h ? h + ' Std. ' : '') + (m % 60) + ' Min. weg – deine Mine hat mit ' + Math.round(C.OFFLINE_EFF * 100) + ' % Leistung weitergearbeitet' +
+      (res.capped ? ' (höchstens ' + C.OFFLINE_H[G.S.shop.night] + ' Std., mehr mit der Nachtschicht im Laden).' : '.');
+    el.awayGain.querySelector('b').textContent = '+' + G.fmt(res.gain);
+    el.away.hidden = false;
+  };
+
   function fillStats() {
     var S = G.S, st = S.stats, t = Math.floor(st.time);
     var h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60);
     var list = [
       ['Spielzeit', (h ? h + ' h ' : '') + m + ' min'],
-      ['Erz zerschlagen', G.fmt(st.crushed) + ' kg'],
-      ['Barren verkauft', G.fmt(st.sold[0])],
-      ['Zahnräder verkauft', G.fmt(st.sold[1])],
-      ['Motoren verkauft', G.fmt(st.sold[2])],
+      ['Mine', G.mine().name],
+      ['Gestein zerschlagen', G.fmt(st.crushed) + ' kg'],
+      [C.ITEMS[1] + ' verkauft', G.fmt(st.sold[0])],
+      [C.ITEMS[2] + ' verkauft', G.fmt(st.sold[1])],
+      [C.ITEMS[3] + ' verkauft', G.fmt(st.sold[2])],
       ['LKW beladen', G.fmt(st.trucks)],
       ['Einnahmen gesamt', G.fmt(st.earned)],
-      ['In die Schlucht gefallen', G.fmt(st.lost) + ' kg']
+      ['In die Schlucht gefallen', G.fmt(st.lost) + ' kg'],
+      ['Abgeschlossene Minen', G.fmt(S.stars)]
     ];
     el.stats.innerHTML = list.map(function (r) { return '<span>' + r[0] + '</span><b>' + r[1] + '</b>'; }).join('');
   }
@@ -208,6 +278,16 @@
       el.hint.textContent = h.txt;
       el.hint.className = h.warn ? 'warn' : '';
     });
+    put('stars', S.stars, function (v) { el.starsTop.hidden = !v; el.starsTop.textContent = '★' + v; });
+    var g = G.goalAt(S.goal), cur = Math.min(g.need, Math.floor(g.cur(S))), done = cur >= g.need;
+    put('goal', S.goal + '|' + cur, function () {
+      el.goal.hidden = false;
+      el.goal.className = done ? 'done' : '';
+      el.goalTxt.textContent = done ? 'Geschafft – Belohnung abholen!' : G.goalText(g);
+      el.goalBar.style.width = (cur / g.need * 100) + '%';
+      el.goalNum.textContent = g.need > 1 ? G.fmtShort(cur) + '/' + G.fmtShort(g.need) : '';
+      el.goalRew.textContent = (done ? '+' : '') + G.fmtShort(G.goalReward(g));
+    });
     put('bMill', G.Mill.anyAffordable(), function (v) { el.millBadge.hidden = !v; });
     put('bShop', shopAffordable(), function (v) { el.shopBadge.hidden = !v; });
     if (S.view === 'mill') {
@@ -225,6 +305,6 @@
     }
   };
 
-  UI.modalOpen = function () { return !el.shop.hidden || !el.menu.hidden; };
+  UI.modalOpen = function () { return !el.shop.hidden || !el.menu.hidden || !el.away.hidden; };
   void C;
 })();

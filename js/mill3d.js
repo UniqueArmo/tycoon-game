@@ -10,20 +10,21 @@
   M3.init = function () {
     var Mill = G.Mill, i, x;
     scene = new T.Scene();
-    scene.background = new T.Color('#e9cc98');
+    var pal = G.pal(), swap = G.mine().def.decor || {};
+    scene.background = new T.Color(pal.sky);
     cam = R.makeCam();
     sun = R.makeLights(scene);
     var nc = { noCast: true };
 
     // Boden, Arbeitsfläche, Tafelberg im Hintergrund
-    R.texBox(scene, 5000, 40, 5000, R.groundTex('#efd5a2', '#f9e8c2', '#e6cb98', 11), 420, 170, GY - 20, 0);
-    R.texBox(scene, 5000, 1, 250, R.groundTex('#e2c18a', '#ecd2a4', '#d6b480', 12), 420, 170, GY + 0.3, -30);
-    R.texBox(scene, 5000, 70, 900, R.groundTex('#d2a366', '#e0b57a', '#c08f56', 13), 420, 170, GY + 35, -260 - 450);
-    R.box(scene, 5000, 70, 2, '#ad7743', 170, GY + 35, -259, nc);
+    R.texBox(scene, 5000, 40, 5000, R.sand(pal.plat, 11), 420, 170, GY - 20, 0);
+    R.texBox(scene, 5000, 1, 250, R.sand(pal.rough, 12), 420, 170, GY + 0.3, -30);
+    R.texBox(scene, 5000, 70, 900, R.sand(pal.mesa, 13), 420, 170, GY + 35, -260 - 450);
+    R.box(scene, 5000, 70, 2, pal.mesaF, 170, GY + 35, -259, nc);
     Mo.instances(scene, 'cliff_a', [{ x: -200, y: GY + 70, z: -258 }, { x: 120, y: GY + 70, z: -258 }, { x: 440, y: GY + 70, z: -258 }, { x: 760, y: GY + 70, z: -258 }]);
     Mo.instances(scene, 'cliff_b', [{ x: -40, y: GY + 70, z: -258 }, { x: 280, y: GY + 70, z: -258 }, { x: 600, y: GY + 70, z: -258 }]);
-    Mo.instances(scene, 'cactus_a', [{ x: -60, y: GY + 70, z: -300 }, { x: 330, y: GY + 70, z: -292, s: 1.2, ry: 1 }, { x: 700, y: GY + 70, z: -300, ry: 2 }]);
-    Mo.instances(scene, 'cactus_b', [{ x: 196, y: GY + 70, z: -286, s: 1.2 }, { x: 60, y: GY, z: -214, s: 1.1, ry: 2 }]);
+    Mo.instances(scene, swap.cactus_a || 'cactus_a', [{ x: -60, y: GY + 70, z: -300 }, { x: 330, y: GY + 70, z: -292, s: 1.2, ry: 1 }, { x: 700, y: GY + 70, z: -300, ry: 2 }]);
+    Mo.instances(scene, swap.cactus_b || 'cactus_b', [{ x: 196, y: GY + 70, z: -286, s: 1.2 }, { x: 60, y: GY, z: -214, s: 1.1, ry: 2 }]);
     Mo.instances(scene, 'rock_a', [{ x: 120, y: GY + 70, z: -330, s: 1.3 }, { x: 250, y: GY, z: -222, s: 1.2, ry: 1 }]);
     Mo.instances(scene, 'rock_c', [{ x: 520, y: GY + 70, z: -320, s: 1.3, ry: 2 }, { x: 150, y: GY, z: -206, s: 0.9, ry: 4 }]);
     Mo.instances(scene, 'grass', [{ x: 20, y: GY, z: -190 }, { x: 110, y: GY, z: -226, ry: 1 }, { x: 300, y: GY, z: -200, ry: 2 }, { x: 360, y: GY, z: -236, ry: 3 }, { x: 210, y: GY, z: 150, ry: 3 }, { x: 60, y: GY, z: 120, ry: 5 }]);
