@@ -519,7 +519,7 @@
         if (s < 2 && S.mach[s + 1].built && S.mach[s + 1].input < C.STAGES[s + 1].need * 4 && !truckWaiting(s)) {
           return { txt: 'Wirf ' + C.ITEMS[s + 1] + ' in: ' + C.STAGES[s + 1].name, pos: M.inMark(s + 1) };
         }
-        if (W.bayActive(s)) return { txt: 'Belade den LKW mit ' + C.ITEMS[s + 1], pos: M.mark(s) };
+        if (W.bayActive(s)) return { txt: 'Belade den LKW mit ' + G.mine().def.itemsDat[s + 1], pos: M.mark(s) };
       }
     }
     if (L[0] > 0) {

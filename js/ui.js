@@ -183,7 +183,7 @@
     var S = G.S, pr = G.World.progress(), ok = pr[0] >= pr[1], next = G.mineAt(S.stars + 1);
     el.starCnt.textContent = '– ' + G.mine().name;
     el.mineTxt.textContent = 'Ist im Hof alles gebaut und ausgebaut (' + pr[0] + ' von ' + pr[1] + '), geht es weiter in die nächste Mine: ' +
-      next.name + ' mit ' + next.def.items.join(', ') + '. Dort beginnt alles neu – die Waren bringen ×' + C.MINE_PRICE +
+      next.name + ' mit ' + next.def.itemsDat.join(', ') + '. Dort beginnt alles neu – die Waren bringen ×' + C.MINE_PRICE +
       ', der Ausbau kostet ×' + C.MINE_COST + '. Helmfarben und Nachtschicht bleiben erhalten.';
     el.mineBar.style.width = (pr[0] / pr[1] * 100) + '%';
     el.btnMine.className = 'big' + (ok ? '' : ' no');

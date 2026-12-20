@@ -72,11 +72,11 @@
   var SLATE = [{ h: 205, s: 0.42, l: 0.97 }], VEIN = [{ from: [8, 48], minS: 0.5, h: 268 }];
   G.MINES = [
     {
-      id: 'erz', name: 'Erzmine', items: ['Erz', 'Barren', 'Zahnräder', 'Motoren'], rawThe: 'das Erz',
+      id: 'erz', name: 'Erzmine', items: ['Erz', 'Barren', 'Zahnräder', 'Motoren'], itemsDat: ['Erz', 'Barren', 'Zahnrädern', 'Motoren'], rawThe: 'das Erz',
       machines: ['Schmelzofen', 'Zahnradpresse', 'Motorenwerk'], models: ['ore', 'ingot', 'gear', 'motor']
     },
     {
-      id: 'kristall', name: 'Kristallmine', items: ['Kristalle', 'Edelsteine', 'Ringe', 'Kronen'], rawThe: 'die Kristalle',
+      id: 'kristall', name: 'Kristallmine', items: ['Kristalle', 'Edelsteine', 'Ringe', 'Kronen'], itemsDat: ['Kristallen', 'Edelsteinen', 'Ringen', 'Kronen'], rawThe: 'die Kristalle',
       machines: ['Schleiferei', 'Goldschmiede', 'Kronenwerkstatt'], models: ['crystal', 'gem', 'ring', 'crown'], icons: 1,
       pal: {
         plat: '#d9dcef', rough: '#c3c7df', cliff: '#7f87a8', water: '#3fd3c6', yard: '#bcc1dc', yardB: '#8d93b5',
